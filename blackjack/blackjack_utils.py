@@ -132,13 +132,7 @@ def faire_action(action):
     print(f"Appel de faire_action({action})")
     if (action):
         ser.write(f'ACTION:{action}\n'.encode())
-
-# J'en ai aucune calisse d'idée de comment faire ça
-# def afficher_score(score):
-#     print("Appel de afficher_score()")
-#     if (score):
-#         ser.write(f'SCORE:{score}\n'.encode())
-
+        
 try:
     t = threading.Thread(target=read_from_serial)
     t.start()
