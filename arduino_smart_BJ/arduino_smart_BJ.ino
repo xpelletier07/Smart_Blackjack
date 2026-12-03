@@ -215,13 +215,8 @@ void faireAction(String action) {
     lcd.setCursor(0, 1);
     lcd.print("Hit");
 
-    // 4 Digit display
-    uint8_t seg_hit[] = { 0x00, 0x76, 0x06, 0x78 }; // [Vide], H, I, t
-    display.setSegments(seg_hit);
-
-
     melodyHit.play();
-    affichage("Hit", true, 1, true, true, false, false, "H1t");
+    affichage("Hit", true, 1, true, true, false, false, "");
     distribute_card(1);
     actionStartTime = millis();
     actionEnCours = true;
@@ -230,12 +225,9 @@ void faireAction(String action) {
     lcd.setCursor(0, 1);
     lcd.print("Stand");
 
-    // 4 Digit display
-    uint8_t seg_stnd[] = { 0x6D, 0x78, 0x54, 0x5E }; // 5, t, n, d
-    display.setSegments(seg_stnd);
 
     melodyStand.play();
-    affichage("Stand", false, 0, true, false, false, true, "5tnd");
+    affichage("Stand", false, 0, true, false, false, true, "");
     actionStartTime = millis();
     actionEnCours = true;
   } else if (action == "Double") {
@@ -243,12 +235,9 @@ void faireAction(String action) {
     lcd.setCursor(0, 1);
     lcd.print("Double");
 
-    // 4 Digit display
-    uint8_t seg_dbl[] = { 0x00, 0x5E, 0x7C, 0x38 }; // [Vide], d, b, L
-    display.setSegments(seg_dbl);
 
     melodyDouble.play();
-    affichage("Double", true, 1, true, false, true, false, "dbL");
+    affichage("Double", true, 1, true, false, true, false, "");
     distribute_card(1);
     actionStartTime = millis();
     actionEnCours = true;
@@ -258,12 +247,9 @@ void faireAction(String action) {
     lcd.setCursor(0, 1);
     lcd.print("Split");
 
-    // 4 Digit display
-    uint8_t seg_splt[] = { 0x6D, 0x73, 0x38, 0x78 }; // 5, P, L, t
-    display.setSegments(seg_splt);
 
     melodySplit.play();
-    affichage("Split", true, 2, true, true, true, false, "5PLt");
+    affichage("Split", true, 2, true, true, true, false, "");
     distribute_card(1);
     delay(200);
     distribute_card(1);
@@ -347,8 +333,13 @@ void loop() {
     } else if (command == "ACTION") {
       faireAction(valeur);
     } else if (command == "SCORE") {
-      display.showNumberDec(valeur.toInt());
-    } 
+      // valeur = "croupier:joueur", affiché " 5:17" (croupier à gauche des deux-points)
+      int sepScore = valeur.indexOf(':');
+      int scoreCroupier = valeur.substring(0, sepScore).toInt();
+      int scoreJoueur = valeur.substring(sepScore + 1).toInt();
+      display.showNumberDecEx(scoreCroupier, 0b01000000, false, 2, 0); // 2 chiffres de gauche + deux-points
+      display.showNumberDec(scoreJoueur, false, 2, 2);                // 2 chiffres de droite
+    }
   }
   
 }

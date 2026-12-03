@@ -133,11 +133,10 @@ def faire_action(action):
     if (action):
         ser.write(f'ACTION:{action}\n'.encode())
 
-# J'en ai aucune calisse d'idée de comment faire ça
-# def afficher_score(score):
-#     print("Appel de afficher_score()")
-#     if (score):
-#         ser.write(f'SCORE:{score}\n'.encode())
+# Affiche les scores sur le 4 digit display : croupier à gauche, joueur à droite (ex. " 5:17")
+def afficher_score(score_croupier, score_joueur):
+    print(f"Appel de afficher_score({score_croupier}, {score_joueur})")
+    ser.write(f'SCORE:{score_croupier}:{score_joueur}\n'.encode())
 
 try:
     t = threading.Thread(target=read_from_serial)

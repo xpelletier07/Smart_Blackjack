@@ -21,6 +21,8 @@ blackjack = AliotObj("blackjack")
 def start():
     # Dernières données envoyées, pour éviter de mettre à jour le doc inutilement
     previous_doc = None
+    # Derniers scores affichés sur le 4 digit display
+    previous_scores = None
 
     # La caméra est ouverte par lancer_detection() (gestes), qui la diffuse sur le
     # port 5000 : les cartes sont reconnues dans ce flux, et leurs scores
@@ -34,6 +36,11 @@ def start():
             # Récupération des données les plus récentes
             latest_data = blackjack_utils.get_latest_data()
             score_joueur, score_croupier = cartes.scores
+
+            # Scores des cartes sur le 4 digit display (croupier:joueur) quand ils changent
+            if (score_joueur, score_croupier) != previous_scores:
+                blackjack_utils.afficher_score(score_croupier, score_joueur)
+                previous_scores = (score_joueur, score_croupier)
 
             new_doc = {
                 # Scores calculés à partir des cartes vues par la caméra
@@ -82,6 +89,7 @@ def enregistrer_score(nom, valeur):
         "date": time.strftime("%Y-%m-%d %H:%M:%S")
     }
     print(f"Envoi du résultat : {resultat}")
+    blackjack_utils.afficher_score(scores["dealer_score"], scores["score"])
     blackjack.send_route("/results_game", resultat)
 
     # On vide les scores pour la prochaine partie
