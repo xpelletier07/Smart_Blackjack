@@ -211,16 +211,17 @@ calcul est dans [`scores.py`](./scores.py).
 
 ### 4. Tout lancer : cartes, doigts et AliveCode
 
-[`blackjack/blackjack.py`](../blackjack/blackjack.py) lance, dès que l'objet est
-connecté et sans fenêtre, deux reconnaissances sur la même caméra
-(`CameraPartagee` dans [`camera.py`](./camera.py)) :
+[`blackjack/blackjack.py`](../blackjack/blackjack.py) lance deux reconnaissances :
 
-- **les cartes** ([`suivi_cartes.py`](./suivi_cartes.py)) : quand elles
+- **les doigts levés** ([`blackjack/detection_action.py`](../blackjack/detection_action.py)) :
+  c'est lui qui ouvre la caméra et la diffuse sur le port 5000
+  (`https://<ip>:5000/flux`). Poing = Double, 1 = Hit, 2 = Split, 5 = Stand ;
+  un geste maintenu 1,5 s est envoyé à l'Arduino et à AliveCode ;
+- **les cartes** ([`suivi_cartes.py`](./suivi_cartes.py)) : dès que l'objet est
+  connecté, elles sont reconnues dans le flux du port 5000
+  ([`camera_flux.py`](./camera_flux.py), image remise à l'endroit). Quand elles
   changent, les scores sont envoyés dans le doc de l'objet : `/doc/score`
-  (joueur) et `/doc/dealer_score` (croupier) ;
-- **les doigts levés** ([`media_pipe/detection_action.py`](../media_pipe/detection_action.py)) :
-  0 = Stand, 1 = Hit, 2 = Double, 3 = Split. Un geste maintenu 1,5 s est envoyé
-  à l'Arduino (`faire_action`).
+  (joueur) et `/doc/dealer_score` (croupier).
 
 ```bash
 python3 blackjack/blackjack.py
