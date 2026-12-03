@@ -10,6 +10,7 @@ from detection_action import lancer_detection
 # Reconnaissance des cartes (dossier rasberry/)
 dossier_projet = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, os.path.join(dossier_projet, "rasberry"))
+from camera import CameraPartagee
 from camera_flux import CameraFlux
 from suivi_cartes import SuiviCartes
 
@@ -23,8 +24,9 @@ def start():
 
     # La caméra est ouverte par lancer_detection() (gestes), qui la diffuse sur le
     # port 5000 : les cartes sont reconnues dans ce flux, et leurs scores
-    # récupérés à chaque tour de la boucle.
-    cartes = SuiviCartes(camera=CameraFlux())
+    # récupérés à chaque tour de la boucle. CameraPartagee lit le flux sans arrêt,
+    # pour que chaque analyse (2 par seconde) ait l'image la plus récente.
+    cartes = SuiviCartes(camera=CameraPartagee(CameraFlux()))
     cartes.demarrer()
 
     while True:

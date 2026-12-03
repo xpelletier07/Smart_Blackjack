@@ -10,8 +10,14 @@ Pour voir ce que la caméra détecte (boîtes, ligne, scores) : test_cartes.py.
 """
 
 import threading
+import time
 
 from scores import Stabilisateur, position_ligne, separer_mains, valeur_main
+
+# Les gestes (MediaPipe) tournent en même temps : sans ces limites, le modèle des
+# cartes prend les 4 cœurs du Pi en continu et la caméra des gestes n'avance plus.
+NB_THREADS = 2            # cœurs utilisés par le modèle des cartes
+PAUSE_ANALYSE = 0.5       # secondes entre deux analyses (environ 2 par seconde)
 
 
 class SuiviCartes:
@@ -20,7 +26,7 @@ class SuiviCartes:
     def __init__(self, detecteur=None, camera=None, stabilisateur=None):
         if detecteur is None:
             from detection_cartes import DetecteurCartes
-            detecteur = DetecteurCartes()
+            detecteur = DetecteurCartes(nb_threads=NB_THREADS)
         self.detecteur = detecteur
         self.camera = camera    # None : ouverte au démarrage du thread
         self.stabilisateur = stabilisateur or Stabilisateur()
@@ -56,5 +62,6 @@ class SuiviCartes:
                     print("Image non reçue, arrêt du suivi des cartes.")
                     break
                 self.analyser(frame)
+                time.sleep(PAUSE_ANALYSE)
         finally:
             self.camera.fermer()

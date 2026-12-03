@@ -149,7 +149,7 @@ class DetecteurCartes:
     """Charge le modèle NCNN et détecte les cartes dans une image OpenCV (BGR)."""
 
     def __init__(self, chemin_modele=CHEMIN_MODELE, seuil=SEUIL_CONFIANCE, taille=TAILLE_IMAGE,
-                 zone=ZONE_JEU):
+                 zone=ZONE_JEU, nb_threads=NB_THREADS):
         if not os.path.isdir(chemin_modele):
             raise FileNotFoundError(
                 f"Modèle introuvable : {chemin_modele}\n"
@@ -160,7 +160,7 @@ class DetecteurCartes:
 
         self.ncnn = ncnn
         self.net = ncnn.Net()
-        self.net.opt.num_threads = NB_THREADS
+        self.net.opt.num_threads = nb_threads
         self.net.load_param(os.path.join(chemin_modele, "model.ncnn.param"))
         self.net.load_model(os.path.join(chemin_modele, "model.ncnn.bin"))
         self.noms = lire_noms(os.path.join(chemin_modele, "metadata.yaml"))
