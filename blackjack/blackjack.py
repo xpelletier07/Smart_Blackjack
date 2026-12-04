@@ -53,7 +53,7 @@ def start():
                 "/doc/green_led" : latest_data.green_led if latest_data else None,
                 "/doc/blue_led" : latest_data.blue_led if latest_data else None,
                 "/doc/red_led" : latest_data.red_led if latest_data else None,
-                "/doc/digit_display" : latest_data.digit_display if latest_data else None
+                "/doc/digit_display" : f"{score_croupier}:{score_joueur}",
             }
 
             # Mise à jour des données dans l'objet AliotObj blackjack seulement si elles ont changé

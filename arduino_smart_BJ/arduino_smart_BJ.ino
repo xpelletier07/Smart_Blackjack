@@ -80,7 +80,7 @@ void starting_distribution() {
   lcd.print("Smart Blackjack");
   lcd.setCursor(0, 1);
   lcd.print("Distributing...");
-  affichage("Distribution", true, 4, false, false, false, false, "");
+  affichage("Distribution", true, 4, false, false, false, false);
 
   distribute_card(1);
   delay(400);
@@ -101,7 +101,7 @@ void reset() {
   digitalWrite(redLed, LOW);
   lcd.setCursor(0, 1);
   lcd.print("                ");
-  affichage("Reset", false, 0, false, false, false, false, "");
+  affichage("Reset", false, 0, false, false, false, false);
 }
 
 
@@ -190,7 +190,7 @@ void distribute_card(int Xturn) {
 }
 
 // Fonction pour afficher les informations sur le port série
-void affichage(String action, bool moteur, int nombre_tours, bool buzzer, bool greenLed, bool blueLed, bool redLed, String digit_display) {
+void affichage(String action, bool moteur, int nombre_tours, bool buzzer, bool greenLed, bool blueLed, bool redLed) {
   Serial.print(action);
   Serial.print(":");
   Serial.print(moteur);
@@ -204,8 +204,6 @@ void affichage(String action, bool moteur, int nombre_tours, bool buzzer, bool g
   Serial.print(blueLed);
   Serial.print(":");
   Serial.print(redLed);
-  Serial.print(":");
-  Serial.println(digit_display);
 }
 
 // Fonction pour effectuer une action spécifique
@@ -216,7 +214,7 @@ void faireAction(String action) {
     lcd.print("Hit");
 
     melodyHit.play();
-    affichage("Hit", true, 1, true, true, false, false, "");
+    affichage("Hit", true, 1, true, true, false, false);
     distribute_card(1);
     actionStartTime = millis();
     actionEnCours = true;
@@ -225,9 +223,8 @@ void faireAction(String action) {
     lcd.setCursor(0, 1);
     lcd.print("Stand");
 
-
     melodyStand.play();
-    affichage("Stand", false, 0, true, false, false, true, "");
+    affichage("Stand", false, 0, true, false, false, true);
     actionStartTime = millis();
     actionEnCours = true;
   } else if (action == "Double") {
@@ -235,9 +232,8 @@ void faireAction(String action) {
     lcd.setCursor(0, 1);
     lcd.print("Double");
 
-
     melodyDouble.play();
-    affichage("Double", true, 1, true, false, true, false, "");
+    affichage("Double", true, 1, true, false, true, false);
     distribute_card(1);
     actionStartTime = millis();
     actionEnCours = true;
@@ -247,9 +243,8 @@ void faireAction(String action) {
     lcd.setCursor(0, 1);
     lcd.print("Split");
 
-
     melodySplit.play();
-    affichage("Split", true, 2, true, true, true, false, "");
+    affichage("Split", true, 2, true, true, true, false);
     distribute_card(1);
     delay(200);
     distribute_card(1);
