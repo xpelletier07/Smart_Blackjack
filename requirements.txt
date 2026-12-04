@@ -1,2 +1,10 @@
-aliot-py==1.0.6
-pyserial==3.5
+pyserial
+# Lance le modèle de cartes (pas besoin d'ultralytics ni de torch sur le Pi)
+ncnn
+# picamera2 et OpenCV (installés par apt) sont compilés pour numpy 1.x :
+# sans cette limite, pip pourrait installer numpy 2 et la caméra Pi ne s'ouvrirait plus.
+numpy<2
+# Reconnaissance des gestes (doigts levés)
+mediapipe==0.10.5
+# Connexion à AliveCode (blackjack/blackjack.py)
+aliot-py
