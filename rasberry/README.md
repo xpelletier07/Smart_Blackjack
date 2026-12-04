@@ -68,12 +68,12 @@ solution suivante.
 La fenêtre `Camera - Robot` affiche le flux, le FPS et les annotations de
 détection.
 
-| Touche | Action |
-| --- | --- |
-| `q` | Quitter le programme |
-| `d` | Activer ou désactiver la détection de mouvement |
-| `f` | Activer ou désactiver la détection de visages |
-| `s` | Enregistrer une capture |
+| Touche | Action                                            |
+| ------ | ------------------------------------------------- |
+| `q`  | Quitter le programme                              |
+| `d`  | Activer ou désactiver la détection de mouvement |
+| `f`  | Activer ou désactiver la détection de visages   |
+| `s`  | Enregistrer une capture                           |
 
 La détection de mouvement est activée au démarrage. La détection de visages
 cherche automatiquement le fichier
@@ -204,10 +204,10 @@ milieu de ses deux coins. Pour que les scores ne clignotent pas, une carte
 n'est retenue que si elle est vue dans au moins 3 des 5 dernières images. Le
 calcul est dans [`scores.py`](./scores.py).
 
-| Touche | Action |
-| --- | --- |
-| `q` | Quitter le programme |
-| `s` | Enregistrer une capture |
+| Touche | Action                  |
+| ------ | ----------------------- |
+| `q`  | Quitter le programme    |
+| `s`  | Enregistrer une capture |
 
 ### 4. Tout lancer : cartes, doigts et AliveCode
 

@@ -23,7 +23,7 @@ import cv2
 
 from camera import ouvrir_camera
 from detection_cartes import DetecteurCartes
-from scores import Stabilisateur, position_ligne, separer_mains, valeur_main
+from suivi_cartes import Stabilisateur, position_ligne, separer_mains, valeur_main
 
 
 def dessiner(frame, detections, zone):

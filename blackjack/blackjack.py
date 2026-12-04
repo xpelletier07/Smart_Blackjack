@@ -122,7 +122,6 @@ blackjack.on_action_recv(action_id="set_red_led", callback=blackjack_utils.set_r
 blackjack.on_action_recv(action_id="set_buzzer", callback=blackjack_utils.set_buzzer)
 blackjack.on_action_recv(action_id="broadcast_lcd", callback=blackjack_utils.broadcast_lcd)
 blackjack.on_action_recv(action_id="faire_action", callback=blackjack_utils.faire_action)
-# blackjack.on_action_recv(action_id="afficher_score", callback=blackjack_utils.afficher_score)
 
 # Connection de l'objet au serveur ALIVEcode, en arrière-plan
 threading.Thread(target=blackjack.run, daemon=True).start()

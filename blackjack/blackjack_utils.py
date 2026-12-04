@@ -1,7 +1,6 @@
 import serial
 import time
 import threading
-import math
 import sys
 from dataclasses import dataclass
 
@@ -76,13 +75,6 @@ def set_green_led():
     else:
         ser.write(b'GREEN_LED_ON\n')
 
-def get_green_led():
-    return latest_data.green_led if latest_data else None
-
-def switch_green_led():
-    latest_data.green_led = not latest_data.green_led
-    set_green_led()
-
 # Contrôle de la LED bleue
 def set_blue_led():
     print("Appel de set_blue_led()")
@@ -91,12 +83,6 @@ def set_blue_led():
     else:
         ser.write(b'BLUE_LED_ON\n')
 
-def get_blue_led():
-    return latest_data.blue_led if latest_data else None
-
-def switch_blue_led():
-    latest_data.blue_led = not latest_data.blue_led
-    set_blue_led()
 
 # Contrôle de la LED rouge
 def set_red_led():
@@ -105,13 +91,6 @@ def set_red_led():
         ser.write(b'RED_LED_OFF\n')
     else:
         ser.write(b'RED_LED_ON\n')
-
-def get_red_led():
-    return latest_data.red_led if latest_data else None
-
-def switch_red_led():
-    latest_data.red_led = not latest_data.red_led
-    set_red_led()
 
 # Contrôle du buzzer
 def set_buzzer(b):
