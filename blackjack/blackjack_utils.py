@@ -34,7 +34,11 @@ def read_from_serial():
         while True:
             # Check if there is data available from Arduino
             if ser.in_waiting > 0:
-                action, moteur, nombre_tours, buzzer, green_led, blue_led, red_led = read_data()
+                try:
+                    action, moteur, nombre_tours, buzzer, green_led, blue_led, red_led = read_data()
+                except ValueError:
+                    # Ligne incomplète ou mal formée : on l'ignore au lieu d'arrêter la lecture série
+                    continue
                 # Lors d'un reset, on garde la dernière action et le dernier affichage
                 if action == "Reset" and latest_data:
                     action = latest_data.action

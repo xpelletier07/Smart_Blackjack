@@ -47,13 +47,13 @@ def start():
                 "/doc/score" : score_joueur,
                 "/doc/dealer_score" : score_croupier,
                 "/doc/action" : latest_data.action if latest_data else None,
-                "/doc/moteur" : latest_data.moteur if latest_data else None,
+                "/doc/moteur" : latest_data.moteur if latest_data else False,
                 "/doc/nombre_tours" : latest_data.nombre_tours if latest_data else None,
-                "/doc/buzzer" : latest_data.buzzer if latest_data else None,
-                "/doc/green_led" : latest_data.green_led if latest_data else None,
-                "/doc/blue_led" : latest_data.blue_led if latest_data else None,
-                "/doc/red_led" : latest_data.red_led if latest_data else None,
-                "/doc/digit_display" : f"{score_croupier}:{score_joueur}",
+                "/doc/buzzer" : latest_data.buzzer if latest_data else False,
+                "/doc/green_led" : latest_data.green_led if latest_data else False,
+                "/doc/blue_led" : latest_data.blue_led if latest_data else False,
+                "/doc/red_led" : latest_data.red_led if latest_data else False,
+                "/doc/digit_display" : f"{score_croupier}:{score_joueur}", 
             }
 
             # Mise à jour des données dans l'objet AliotObj blackjack seulement si elles ont changé

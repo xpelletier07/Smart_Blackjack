@@ -203,7 +203,7 @@ void affichage(String action, bool moteur, int nombre_tours, bool buzzer, bool g
   Serial.print(":");
   Serial.print(blueLed);
   Serial.print(":");
-  Serial.print(redLed);
+  Serial.println(redLed);
 }
 
 // Fonction pour effectuer une action spécifique
