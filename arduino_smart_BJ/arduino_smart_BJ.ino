@@ -15,6 +15,9 @@ TM1637Display display(CLK, DIO);
 unsigned long actionStartTime = 0;
 bool actionEnCours = false;
 
+// Compteur pour la fonctionnalitée secrète
+int hitsConsecutifs = 0;
+
 //// LED
 
 // Boutons existants (travail des partenaires)
@@ -219,6 +222,7 @@ void affichage(String action, bool moteur, int nombre_tours, bool buzzer, bool g
 // Fonction pour effectuer une action spécifique
 void faireAction(String action)
 {
+
   if (action == "Hit")
   {
     digitalWrite(greenLed, HIGH);
@@ -228,6 +232,20 @@ void faireAction(String action)
     // 4 Digit display
     uint8_t seg_hit[] = {0x00, 0x76, 0x06, 0x78}; // [Vide], H, I, t
     display.setSegments(seg_hit);
+
+    hitsConsecutifs++;
+
+    if (hitsConsecutifs == 3)
+    {
+      hitsConsecutifs = 0;
+
+      digitalWrite(redLed, HIGH);
+      digitalWrite(blueLed, HIGH);
+
+      lcd.setCursor(0, 1);
+      lcd.print("HOT STREAK!");
+      display.showNumberDec(7777);
+    }
 
     melodyHit.play();
     affichage("Hit", true, 1, true, true, false, false, "H1t");
@@ -249,6 +267,8 @@ void faireAction(String action)
     affichage("Stand", false, 0, true, false, false, true, "5tnd");
     actionStartTime = millis();
     actionEnCours = true;
+
+    hitsConsecutifs = 0;
   }
   else if (action == "Double")
   {
@@ -265,6 +285,8 @@ void faireAction(String action)
     distribute_card(1);
     actionStartTime = millis();
     actionEnCours = true;
+
+    hitsConsecutifs = 0;
   }
   else if (action == "Split")
   {
@@ -284,6 +306,8 @@ void faireAction(String action)
     distribute_card(1);
     actionStartTime = millis();
     actionEnCours = true;
+
+    hitsConsecutifs = 0;
   }
   else if (action == "EasterEgg")
   {
@@ -297,6 +321,8 @@ void faireAction(String action)
 
     melodyEasterEgg.play();
     affichage("EasterEgg", false, 0, true, false, true, true, "Egg");
+
+    hitsConsecutifs = 0;
   }
 }
 
