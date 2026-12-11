@@ -83,7 +83,7 @@ void starting_distribution()
   lcd.print("Smart Blackjack");
   lcd.setCursor(0, 1);
   lcd.print("Distributing...");
-  affichage("Distribution", true, 4, false, false, false, false, "");
+  affichage("Distribution", true, 4, false, false, false, false);
 
   distribute_card(1);
   delay(400);
@@ -105,7 +105,7 @@ void reset()
   digitalWrite(redLed, LOW);
   lcd.setCursor(0, 1);
   lcd.print("                ");
-  affichage("Reset", false, 0, false, false, false, false, "");
+  affichage("Reset", false, 0, false, false, false, false);
 }
 
 // Melodie for Buzzer
@@ -200,8 +200,7 @@ void distribute_card(int Xturn)
 }
 
 // Fonction pour afficher les informations sur le port série
-void affichage(String action, bool moteur, int nombre_tours, bool buzzer, bool greenLed, bool blueLed, bool redLed, String digit_display)
-{
+void affichage(String action, bool moteur, int nombre_tours, bool buzzer, bool greenLed, bool blueLed, bool redLed) {
   Serial.print(action);
   Serial.print(":");
   Serial.print(moteur);
@@ -214,9 +213,7 @@ void affichage(String action, bool moteur, int nombre_tours, bool buzzer, bool g
   Serial.print(":");
   Serial.print(blueLed);
   Serial.print(":");
-  Serial.print(redLed);
-  Serial.print(":");
-  Serial.println(digit_display);
+  Serial.println(redLed);
 }
 
 // Fonction pour effectuer une action spécifique
@@ -228,11 +225,7 @@ void faireAction(String action)
     digitalWrite(greenLed, HIGH);
     lcd.setCursor(0, 1);
     lcd.print("Hit");
-
-    // 4 Digit display
-    uint8_t seg_hit[] = {0x00, 0x76, 0x06, 0x78}; // [Vide], H, I, t
-    display.setSegments(seg_hit);
-
+    
     hitsConsecutifs++;
 
     if (hitsConsecutifs == 3)
@@ -244,11 +237,10 @@ void faireAction(String action)
 
       lcd.setCursor(0, 1);
       lcd.print("HOT STREAK!");
-      display.showNumberDec(7777);
     }
 
     melodyHit.play();
-    affichage("Hit", true, 1, true, true, false, false, "H1t");
+    affichage("Hit", true, 1, true, true, false, false);
     distribute_card(1);
     actionStartTime = millis();
     actionEnCours = true;
@@ -259,12 +251,8 @@ void faireAction(String action)
     lcd.setCursor(0, 1);
     lcd.print("Stand");
 
-    // 4 Digit display
-    uint8_t seg_stnd[] = {0x6D, 0x78, 0x54, 0x5E}; // 5, t, n, d
-    display.setSegments(seg_stnd);
-
     melodyStand.play();
-    affichage("Stand", false, 0, true, false, false, true, "5tnd");
+    affichage("Stand", false, 0, true, false, false, true);
     actionStartTime = millis();
     actionEnCours = true;
 
@@ -276,12 +264,8 @@ void faireAction(String action)
     lcd.setCursor(0, 1);
     lcd.print("Double");
 
-    // 4 Digit display
-    uint8_t seg_dbl[] = {0x00, 0x5E, 0x7C, 0x38}; // [Vide], d, b, L
-    display.setSegments(seg_dbl);
-
     melodyDouble.play();
-    affichage("Double", true, 1, true, false, true, false, "dbL");
+    affichage("Double", true, 1, true, false, true, false);
     distribute_card(1);
     actionStartTime = millis();
     actionEnCours = true;
@@ -295,12 +279,8 @@ void faireAction(String action)
     lcd.setCursor(0, 1);
     lcd.print("Split");
 
-    // 4 Digit display
-    uint8_t seg_splt[] = {0x6D, 0x73, 0x38, 0x78}; // 5, P, L, t
-    display.setSegments(seg_splt);
-
     melodySplit.play();
-    affichage("Split", true, 2, true, true, true, false, "5PLt");
+    affichage("Split", true, 2, true, true, true, false);
     distribute_card(1);
     delay(200);
     distribute_card(1);
@@ -316,11 +296,8 @@ void faireAction(String action)
     lcd.setCursor(0, 1);
     lcd.print("Easter Egg");
 
-    uint8_t seg_egg[] = {0x79, 0x6F, 0x6F, 0x00}; // E, g, g, [vide]
-    display.setSegments(seg_egg);
-
     melodyEasterEgg.play();
-    affichage("EasterEgg", false, 0, true, false, true, true, "Egg");
+    affichage("EasterEgg", false, 0, true, false, true, true);
 
     hitsConsecutifs = 0;
   }
@@ -433,10 +410,13 @@ void loop()
     else if (command == "ACTION")
     {
       faireAction(valeur);
-    }
-    else if (command == "SCORE")
-    {
-      display.showNumberDec(valeur.toInt());
+    } else if (command == "SCORE") {
+      // valeur = "croupier:joueur", affiché " 5:17" (croupier à gauche des deux-points)
+      int sepScore = valeur.indexOf(':');
+      int scoreCroupier = valeur.substring(0, sepScore).toInt();
+      int scoreJoueur = valeur.substring(sepScore + 1).toInt();
+      display.showNumberDecEx(scoreCroupier, 0b01000000, false, 2, 0); // 2 chiffres de gauche + deux-points
+      display.showNumberDec(scoreJoueur, false, 2, 2);                // 2 chiffres de droite
     }
   }
 }

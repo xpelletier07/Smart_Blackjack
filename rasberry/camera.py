@@ -17,6 +17,7 @@ Installation sur le Raspberry Pi :
 """
 
 import os
+import threading
 import time
 from datetime import datetime
 
@@ -28,6 +29,7 @@ HAUTEUR = 480
 INDEX_CAMERA_USB = 0          # 0 = première webcam USB
 SEUIL_MOUVEMENT = 25          # sensibilité (plus bas = plus sensible)
 AIRE_MIN_MOUVEMENT = 1500     # taille minimale (en pixels) d'une zone en mouvement
+INVERSER_ROUGE_BLEU = True    # Picamera2 + webcam USB : les rouges sortent bleus sans ça
 # ---------------------------------------------------------------------------
 
 
@@ -81,8 +83,13 @@ class CameraPi:
         self.cam.start()
 
     def lire(self):
-        # Picamera2 "RGB888" donne déjà un ordre compatible avec OpenCV (BGR)
-        return self.cam.capture_array()
+        frame = self.cam.capture_array()
+        # Avec la caméra officielle, "RGB888" donne déjà l'ordre BGR d'OpenCV.
+        # Avec la webcam USB du projet (vue par Picamera2), l'image arrive en RGB :
+        # les cœurs et les carreaux apparaissent bleus. On remet alors en BGR.
+        if INVERSER_ROUGE_BLEU:
+            frame = cv2.cvtColor(frame, cv2.COLOR_RGB2BGR)
+        return frame
 
     def fermer(self):
         self.cam.stop()
@@ -113,6 +120,50 @@ class CameraPiLegacy:
 
     def fermer(self):
         self.camera.close()
+
+
+class CameraPartagee:
+    """Une seule caméra pour plusieurs threads (ex. cartes et gestes) : un thread
+    lit la caméra en continu, et chaque lire() donne la prochaine image, la même
+    pour tous les lecteurs. Les images reçues ne doivent pas être modifiées."""
+
+    def __init__(self, camera):
+        self.camera = camera
+        self.condition = threading.Condition()
+        self.image = None
+        self.numero = 0          # numéro de la dernière image lue
+        self.finie = False       # la caméra ne donne plus d'image
+        self.deja_lu = threading.local()
+        threading.Thread(target=self._boucle, daemon=True).start()
+
+    def _boucle(self):
+        try:
+            while not self.finie:
+                image = self.camera.lire()
+                with self.condition:
+                    if image is None:
+                        self.finie = True
+                    else:
+                        self.image = image
+                        self.numero += 1
+                    self.condition.notify_all()
+        finally:
+            self.camera.fermer()
+
+    def lire(self):
+        """Attend une image que ce thread n'a pas encore reçue. None si la caméra s'est arrêtée."""
+        dernier = getattr(self.deja_lu, "numero", 0)
+        with self.condition:
+            self.condition.wait_for(lambda: self.finie or self.numero > dernier)
+            if self.finie:
+                return None
+            self.deja_lu.numero = self.numero
+            return self.image
+
+    def fermer(self):
+        with self.condition:
+            self.finie = True
+            self.condition.notify_all()
 
 
 def ouvrir_camera():
