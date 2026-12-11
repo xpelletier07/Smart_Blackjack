@@ -2,6 +2,8 @@ venv_Blackjack/
 venv/
 media_pipe/venv_mediapipe
 __pycache__/
+venv/
+captures/
 # Certificat HTTPS du flux web (contient la clé privée)
 blackjack/certificat/
 captures/

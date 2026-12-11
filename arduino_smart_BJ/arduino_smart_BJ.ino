@@ -15,6 +15,9 @@ TM1637Display display(CLK, DIO);
 unsigned long actionStartTime = 0;
 bool actionEnCours = false;
 
+// Compteur pour la fonctionnalitée secrète
+int hitsConsecutifs = 0;
+
 //// LED
 
 // Boutons existants (travail des partenaires)
@@ -34,8 +37,7 @@ const int motorPin3 = A2;
 const int motorPin4 = A3;
 
 Stepper motor(stepsPerRevolution, motorPin1, motorPin3, motorPin2, motorPin4);
-const int motorSpeed = 15;  // RPM9
-
+const int motorSpeed = 15; // RPM9
 
 // Timings
 int dureeLongPress = 500;
@@ -44,15 +46,15 @@ int dureeDelay = 2000;
 
 long hitStandPressTime = 0;
 long doubleSplitPressTime = 0;
-int hitStandPrev = LOW;  // au repos = LOW
+int hitStandPrev = LOW; // au repos = LOW
 int doubleSplitPrev = LOW;
 
 //// Buzzer
 int buzzer_pin = 11;
 ezBuzzer buzzer(buzzer_pin, BUZZER_TYPE_PASSIVE, HIGH);
 
-
-void setup() {
+void setup()
+{
   Serial.begin(9600);
   lcd.begin(16, 2);
 
@@ -74,7 +76,8 @@ void setup() {
   starting_distribution();
 }
 
-void starting_distribution() {
+void starting_distribution()
+{
   display.clear();
 
   lcd.print("Smart Blackjack");
@@ -95,7 +98,8 @@ void starting_distribution() {
   reset();
 }
 
-void reset() {
+void reset()
+{
   digitalWrite(greenLed, LOW);
   digitalWrite(blueLed, LOW);
   digitalWrite(redLed, LOW);
@@ -104,88 +108,94 @@ void reset() {
   affichage("Reset", false, 0, false, false, false, false);
 }
 
-
 // Melodie for Buzzer
 // Hit : mélodie ascendante
 const int melodyHitNotes[] = {
-  523, 659, 784
-};
+    523, 659, 784};
 
 const int melodyHitDurations[] = {
-  8, 8, 4
-};
+    8, 8, 4};
 
 // Stand : mélodie descendante
 const int melodyStandNotes[] = {
-  784, 523
-};
+    784, 523};
 
 const int melodyStandDurations[] = {
-  4, 2
-};
+    4, 2};
 
-// Double 
+// Double
 const int melodyDoubleNotes[] = {
-  523, 659, 784
-};
+    523, 659, 784};
 
 const int melodyDoubleDurations[] = {
-  8, 8, 4
-};
+    8, 8, 4};
 // Split
 const int melodySplitNotes[] = {
-  784, 523
-};
+    784, 523};
 
 const int melodySplitDurations[] = {
-  4, 2
-};
+    4, 2};
 
-class Melody {
+const int melodyEasterEggNotes[] = {
+    262, 330, 392, 523, 392, 330, 262};
+
+const int melodyEasterEggDurations[] = {
+    8, 8, 8, 4, 8, 8, 2};
+
+class Melody
+{
 private:
-  const int* notes;
-  const int* durations;
+  const int *notes;
+  const int *durations;
   int len;
 
 public:
   Melody(const int melodyNotes[],
          const int melodyDurations[],
-         int melodyLength) {
+         int melodyLength)
+  {
     notes = melodyNotes;
     durations = melodyDurations;
     len = melodyLength;
   }
 
-  void play() {
+  void play()
+  {
     buzzer.playMelody(
-      (int*)notes,
-      (int*)durations,
-      len);
+        (int *)notes,
+        (int *)durations,
+        len);
   }
 };
 
 Melody melodyStand(
-  melodyStandNotes,
-  melodyStandDurations,
-  sizeof(melodyStandNotes) / sizeof(melodyStandNotes[0]));
+    melodyStandNotes,
+    melodyStandDurations,
+    sizeof(melodyStandNotes) / sizeof(melodyStandNotes[0]));
 
 Melody melodyHit(
-  melodyHitNotes,
-  melodyHitDurations,
-  sizeof(melodyHitNotes) / sizeof(melodyHitNotes[0]));
+    melodyHitNotes,
+    melodyHitDurations,
+    sizeof(melodyHitNotes) / sizeof(melodyHitNotes[0]));
 
 Melody melodyDouble(
-  melodyDoubleNotes,
-  melodyDoubleDurations,
-  sizeof(melodyDoubleNotes) / sizeof(melodyDoubleNotes[0]));
+    melodyDoubleNotes,
+    melodyDoubleDurations,
+    sizeof(melodyDoubleNotes) / sizeof(melodyDoubleNotes[0]));
 
 Melody melodySplit(
-  melodySplitNotes,
-  melodySplitDurations,
-  sizeof(melodySplitNotes) / sizeof(melodySplitNotes[0]));
+    melodySplitNotes,
+    melodySplitDurations,
+    sizeof(melodySplitNotes) / sizeof(melodySplitNotes[0]));
+
+Melody melodyEasterEgg(
+    melodyEasterEggNotes,
+    melodyEasterEggDurations,
+    sizeof(melodyEasterEggNotes) / sizeof(melodyEasterEggNotes[0]));
 
 // Fonction pour distribuer une carte ou plusieurs cartes en fonction du nombre de tours spécifié
-void distribute_card(int Xturn) {
+void distribute_card(int Xturn)
+{
   motor.step(2048 * Xturn);
 }
 
@@ -207,18 +217,36 @@ void affichage(String action, bool moteur, int nombre_tours, bool buzzer, bool g
 }
 
 // Fonction pour effectuer une action spécifique
-void faireAction(String action) {
-  if (action == "Hit") {
+void faireAction(String action)
+{
+
+  if (action == "Hit")
+  {
     digitalWrite(greenLed, HIGH);
     lcd.setCursor(0, 1);
     lcd.print("Hit");
+    
+    hitsConsecutifs++;
+
+    if (hitsConsecutifs == 3)
+    {
+      hitsConsecutifs = 0;
+
+      digitalWrite(redLed, HIGH);
+      digitalWrite(blueLed, HIGH);
+
+      lcd.setCursor(0, 1);
+      lcd.print("HOT STREAK!");
+    }
 
     melodyHit.play();
     affichage("Hit", true, 1, true, true, false, false);
     distribute_card(1);
     actionStartTime = millis();
     actionEnCours = true;
-  } else if (action == "Stand") {
+  }
+  else if (action == "Stand")
+  {
     digitalWrite(redLed, HIGH);
     lcd.setCursor(0, 1);
     lcd.print("Stand");
@@ -227,7 +255,11 @@ void faireAction(String action) {
     affichage("Stand", false, 0, true, false, false, true);
     actionStartTime = millis();
     actionEnCours = true;
-  } else if (action == "Double") {
+
+    hitsConsecutifs = 0;
+  }
+  else if (action == "Double")
+  {
     digitalWrite(blueLed, HIGH);
     lcd.setCursor(0, 1);
     lcd.print("Double");
@@ -237,7 +269,11 @@ void faireAction(String action) {
     distribute_card(1);
     actionStartTime = millis();
     actionEnCours = true;
-  } else if (action == "Split") {
+
+    hitsConsecutifs = 0;
+  }
+  else if (action == "Split")
+  {
     digitalWrite(greenLed, HIGH);
     digitalWrite(blueLed, HIGH);
     lcd.setCursor(0, 1);
@@ -250,23 +286,43 @@ void faireAction(String action) {
     distribute_card(1);
     actionStartTime = millis();
     actionEnCours = true;
+
+    hitsConsecutifs = 0;
+  }
+  else if (action == "EasterEgg")
+  {
+    digitalWrite(redLed, HIGH);
+    digitalWrite(blueLed, HIGH);
+    lcd.setCursor(0, 1);
+    lcd.print("Easter Egg");
+
+    melodyEasterEgg.play();
+    affichage("EasterEgg", false, 0, true, false, true, true);
+
+    hitsConsecutifs = 0;
   }
 }
 
 // Fonction principale de la boucle
-void loop() {
+void loop()
+{
   buzzer.loop();
 
   // Lecture de l'état des boutons et gestion des actions en fonction de la durée d'appui
   int hitStandState = digitalRead(buttonHitStand);
-  if (hitStandState == HIGH && hitStandPrev == LOW) {
-    hitStandPressTime = millis();  // on vient d'appuyer
+  if (hitStandState == HIGH && hitStandPrev == LOW)
+  {
+    hitStandPressTime = millis(); // on vient d'appuyer
   }
-  if (hitStandState == LOW && hitStandPrev == HIGH) {
-    long duree = millis() - hitStandPressTime;  // on vient de relâcher
-    if (duree > dureeLongPress) {
+  if (hitStandState == LOW && hitStandPrev == HIGH)
+  {
+    long duree = millis() - hitStandPressTime; // on vient de relâcher
+    if (duree > dureeLongPress)
+    {
       faireAction("Stand");
-    } else if (duree > dureeShortPress) {
+    }
+    else if (duree > dureeShortPress)
+    {
       faireAction("Hit");
     }
   }
@@ -274,25 +330,32 @@ void loop() {
 
   // Lecture de l'état du bouton Double/Split et gestion des actions en fonction de la durée d'appui
   int doubleSplitState = digitalRead(buttonDoubleSplit);
-  if (doubleSplitState == HIGH && doubleSplitPrev == LOW) {
+  if (doubleSplitState == HIGH && doubleSplitPrev == LOW)
+  {
     doubleSplitPressTime = millis();
   }
-  if (doubleSplitState == LOW && doubleSplitPrev == HIGH) {
+  if (doubleSplitState == LOW && doubleSplitPrev == HIGH)
+  {
     long duree = millis() - doubleSplitPressTime;
-    if (duree > dureeLongPress) {
+    if (duree > dureeLongPress)
+    {
       faireAction("Split");
-    } else if (duree > dureeShortPress) {
+    }
+    else if (duree > dureeShortPress)
+    {
       faireAction("Double");
     }
   }
   doubleSplitPrev = doubleSplitState;
-  if (actionEnCours && millis() - actionStartTime >= dureeDelay) {
+  if (actionEnCours && millis() - actionStartTime >= dureeDelay)
+  {
     reset();
     actionEnCours = false;
   }
 
   // Lecture des commandes série envoyées par blackjack_utils.py (format "COMMANDE" ou "COMMANDE:valeur")
-  if (Serial.available() > 0) {
+  if (Serial.available() > 0)
+  {
     String ligne = Serial.readStringUntil('\n');
     ligne.trim();
 
@@ -300,32 +363,52 @@ void loop() {
     String command = ligne;
     String valeur = "";
     int sep = ligne.indexOf(':');
-    if (sep != -1) {
+    if (sep != -1)
+    {
       command = ligne.substring(0, sep);
       valeur = ligne.substring(sep + 1);
     }
 
-    if (command == "GREEN_LED_ON") {
+    if (command == "GREEN_LED_ON")
+    {
       digitalWrite(greenLed, HIGH);
-    } else if (command == "GREEN_LED_OFF") {
+    }
+    else if (command == "GREEN_LED_OFF")
+    {
       digitalWrite(greenLed, LOW);
-    } else if (command == "BLUE_LED_ON") {
+    }
+    else if (command == "BLUE_LED_ON")
+    {
       digitalWrite(blueLed, HIGH);
-    } else if (command == "BLUE_LED_OFF") {
+    }
+    else if (command == "BLUE_LED_OFF")
+    {
       digitalWrite(blueLed, LOW);
-    } else if (command == "RED_LED_ON") {
+    }
+    else if (command == "RED_LED_ON")
+    {
       digitalWrite(redLed, HIGH);
-    } else if (command == "RED_LED_OFF") {
+    }
+    else if (command == "RED_LED_OFF")
+    {
       digitalWrite(redLed, LOW);
-    } else if (command == "BUZZER_ON") {
+    }
+    else if (command == "BUZZER_ON")
+    {
       tone(buzzer_pin, 1000, 500);
-    } else if (command == "BUZZER_OFF") {
+    }
+    else if (command == "BUZZER_OFF")
+    {
       buzzer.stop();
-    } else if (command == "LCD") {
+    }
+    else if (command == "LCD")
+    {
       lcd.clear();
       lcd.setCursor(0, 0);
       lcd.print(valeur);
-    } else if (command == "ACTION") {
+    }
+    else if (command == "ACTION")
+    {
       faireAction(valeur);
     } else if (command == "SCORE") {
       // valeur = "croupier:joueur", affiché " 5:17" (croupier à gauche des deux-points)
@@ -336,5 +419,4 @@ void loop() {
       display.showNumberDec(scoreJoueur, false, 2, 2);                // 2 chiffres de droite
     }
   }
-  
 }

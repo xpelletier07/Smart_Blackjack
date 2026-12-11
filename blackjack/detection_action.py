@@ -16,6 +16,7 @@ ACTIONS_BLACKJACK = {
     0: "Double",  # poing
     1: "Hit",
     2: "Split",
+    3: "EasterEgg",
     5: "Stand"    # main ouverte
 }
 
@@ -30,7 +31,8 @@ DELAI_APRES_ACTION = {
     "Stand": 2,
     "Hit": 6,     # 1 carte
     "Double": 6,  # 1 carte
-    "Split": 10   # 2 cartes
+    "Split": 10,
+    "EasterEgg": 2   
 }
 
 # Un doigt est levé si son bout est plus loin du poignet que son articulation du milieu.
