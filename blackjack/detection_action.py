@@ -1,6 +1,7 @@
 import math
 import os
 import sys
+import threading
 import time
 import cv2
 import mediapipe as mp
@@ -21,6 +22,12 @@ ACTIONS_BLACKJACK = {
 }
 
 TEMPS_CONFIRMATION = 1.5
+
+# Détection des doigts active ou non. blackjack.py l'arrête quand le joueur fait Stand
+# (tour du croupier) et la réactive au début de la main suivante. L'image continue
+# d'être diffusée pendant l'arrêt : la reconnaissance des cartes en a besoin.
+detection_active = threading.Event()
+detection_active.set()
 
 # En SSH il n'y a pas d'écran : pas de fenêtre OpenCV, seulement le flux web (5000/5001)
 FENETRE = sys.platform == "win32" or bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
@@ -82,13 +89,16 @@ def lancer_detection(envoyer):
             break
 
         image = cv2.flip(image, 1)
-        image_rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
-        resultats = hands.process(image_rgb)
-
         action_detectee = None
         hauteur, largeur = image.shape[:2]
 
-        if resultats.multi_hand_landmarks:
+        # Détection arrêtée (tour du croupier) : on ne cherche plus la main
+        if detection_active.is_set():
+            resultats = hands.process(cv2.cvtColor(image, cv2.COLOR_BGR2RGB))
+        else:
+            resultats = None
+
+        if resultats and resultats.multi_hand_landmarks:
             for hand_landmarks in resultats.multi_hand_landmarks:
                 mp_drawing.draw_landmarks(image, hand_landmarks, mp_hands.HAND_CONNECTIONS)
                 doigts_leves = compter_doigts(hand_landmarks.landmark, largeur, hauteur)
@@ -98,8 +108,15 @@ def lancer_detection(envoyer):
                 cv2.putText(image, f"Doigts : {doigts_leves}", (20, 90),
                             cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255, 255, 0), 2)
 
+        # Détection arrêtée : aucun geste n'est validé jusqu'à la prochaine main
+        if not detection_active.is_set():
+            dernier_geste = None
+            action_deja_envoyee = False
+            cv2.putText(image, "Tour du croupier...", (20, 50),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 0, 255), 2)
+
         # Pause pendant la distribution des cartes : on ignore les gestes
-        if time.time() < fin_pause:
+        elif time.time() < fin_pause:
             dernier_geste = None
             action_deja_envoyee = False
             cv2.putText(image, f"Distribution... {fin_pause - time.time():.0f} s", (20, 50),

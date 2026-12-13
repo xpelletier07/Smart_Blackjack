@@ -112,6 +112,11 @@ def faire_action(action):
     if (action):
         ser.write(f'ACTION:{action}\n'.encode())
 
+# Nouvelle main : l'Arduino distribue 4 cartes (environ 18 s)
+def nouvelle_distribution():
+    print("Appel de nouvelle_distribution()")
+    ser.write(b'NOUVELLE_MAIN\n')
+
 # Affiche les scores sur le 4 digit display : croupier à gauche, joueur à droite (ex. " 5:17")
 def afficher_score(score_croupier, score_joueur):
     print(f"Appel de afficher_score({score_croupier}, {score_joueur})")

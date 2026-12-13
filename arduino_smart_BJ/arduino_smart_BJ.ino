@@ -80,6 +80,7 @@ void starting_distribution()
 {
   display.clear();
 
+  lcd.clear();
   lcd.print("Smart Blackjack");
   lcd.setCursor(0, 1);
   lcd.print("Distributing...");
@@ -289,6 +290,17 @@ void faireAction(String action)
 
     hitsConsecutifs = 0;
   }
+  else if (action == "Dealer")
+  {
+    // Tour du croupier : une carte à la fois, envoyée par blackjack.py
+    lcd.setCursor(0, 1);
+    lcd.print("Croupier tire");
+
+    affichage("Dealer", true, 1, false, false, false, false);
+    distribute_card(1);
+    actionStartTime = millis();
+    actionEnCours = true;
+  }
   else if (action == "EasterEgg")
   {
     digitalWrite(redLed, HIGH);
@@ -403,9 +415,27 @@ void loop()
     }
     else if (command == "LCD")
     {
+      // "ligne 1|ligne 2" : le texte après | va sur la deuxième ligne
       lcd.clear();
       lcd.setCursor(0, 0);
-      lcd.print(valeur);
+      int sepLigne = valeur.indexOf('|');
+      if (sepLigne != -1)
+      {
+        lcd.print(valeur.substring(0, sepLigne));
+        lcd.setCursor(0, 1);
+        lcd.print(valeur.substring(sepLigne + 1));
+      }
+      else
+      {
+        lcd.print(valeur);
+      }
+      // Le message reste affiché : on annule l'effacement prévu après une action
+      actionEnCours = false;
+    }
+    else if (command == "NOUVELLE_MAIN")
+    {
+      // Nouvelle main : 4 cartes distribuées, comme au démarrage
+      starting_distribution();
     }
     else if (command == "ACTION")
     {
