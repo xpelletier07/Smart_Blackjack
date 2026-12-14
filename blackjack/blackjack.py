@@ -108,7 +108,6 @@ def terminer_partie(manche):
         # Ligne 1 : le résultat, ligne 2 : les scores
         blackjack_utils.broadcast_lcd(f"{texte}|J:{score_joueur}  D:{score_croupier}")
         blackjack_utils.jouer_melodie(MELODIE_RESULTAT[texte])
-        enregistrer_resultat(score_joueur, score_croupier)
         time.sleep(DUREE_RESULTAT)
         if manche_annulee(manche):
             return
@@ -283,17 +282,6 @@ def start():
         except KeyboardInterrupt:
             print("Exiting...")
             break
-
-
-# Enregistre les scores finaux d'une partie terminée dans la route /results_game
-def enregistrer_resultat(score_joueur, score_croupier):
-    resultat = {
-        "score": score_joueur,
-        "dealer_score": score_croupier,
-        "date": time.strftime("%Y-%m-%d %H:%M:%S")
-    }
-    print(f"Envoi du résultat : {resultat}")
-    blackjack.send_route("/results_game", resultat)
 
 # Action reconnue par les doigts : envoyée à l'Arduino et à AliveCode
 def envoyer_action(action):
