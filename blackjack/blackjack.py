@@ -23,7 +23,6 @@ cartes = None
 # ----------------------------- Tour du croupier -----------------------------
 SCORE_ARRET_CROUPIER = 17  # le croupier tire tant que son score est en dessous
 ATTENTE_MIN_CARTE = 5      # s : le moteur met 4 s à distribuer une carte
-ATTENTE_MAX_CARTE = 25     # s : sans nouvelle carte vue après ce délai, le tour s'arrête
 DUREE_RESULTAT = 5         # s : le résultat reste affiché sur le LCD
 DUREE_DISTRIBUTION = 18    # s : l'Arduino distribue les 4 cartes d'une nouvelle main
 
@@ -38,43 +37,24 @@ verrou_tour = threading.Lock()
 
 
 def attendre_carte_croupier(nb_cartes_avant, score_avant):
-    """Attend que la caméra voie une carte de plus chez le croupier.
-    Retourne False si aucune n'est vue après ATTENTE_MAX_CARTE secondes."""
+    """Attend, sans limite de temps, que la caméra voie une carte de plus chez le croupier."""
     time.sleep(ATTENTE_MIN_CARTE)
-    limite = time.time() + ATTENTE_MAX_CARTE - ATTENTE_MIN_CARTE
-    while time.time() < limite:
-        # Le score monte aussi quand la nouvelle carte cache le coin d'une ancienne
-        if len(cartes.mains[1]) > nb_cartes_avant or cartes.scores[1] > score_avant:
-            return True
+    # Le score monte aussi quand la nouvelle carte cache le coin d'une ancienne
+    while len(cartes.mains[1]) <= nb_cartes_avant and cartes.scores[1] <= score_avant:
         time.sleep(0.5)
-    return False
 
 
 def jouer_tour_croupier():
     """Le croupier tire une carte à la fois jusqu'à avoir 17 ou plus."""
-    partie_complete = False
-    try:
-        while cartes.scores[1] < SCORE_ARRET_CROUPIER:
-            print(f"Croupier à {cartes.scores[1]} : il tire une carte")
-            # Cartes et score avant le tirage, pour savoir quand la nouvelle est vue
-            nb_cartes = len(cartes.mains[1])
-            score_avant = cartes.scores[1]
-            blackjack_utils.faire_action("Dealer")
-            if not attendre_carte_croupier(nb_cartes, score_avant):
-                print("Nouvelle carte du croupier non reconnue : fin du tour du croupier.")
-                break
-        # Le croupier a 17 ou plus : la partie est finie normalement (on revérifie,
-        # car la carte a pu être reconnue juste après la fin de l'attente)
-        partie_complete = cartes.scores[1] >= SCORE_ARRET_CROUPIER
-    finally:
-        blackjack.update_doc({"/doc/action": "None"})
-        if partie_complete:
-            terminer_partie()
-        else:
-            # Score du croupier incomplet : pas de résultat affiché ni enregistré
-            print("Résultat non enregistré : le score du croupier est incomplet.")
-            blackjack_utils.broadcast_lcd("Carte non vue|Videz la table")
-            tour["etape"] = "fin"
+    while cartes.scores[1] < SCORE_ARRET_CROUPIER:
+        print(f"Croupier à {cartes.scores[1]} : il tire une carte")
+        # Cartes et score avant le tirage, pour savoir quand la nouvelle est vue
+        nb_cartes = len(cartes.mains[1])
+        score_avant = cartes.scores[1]
+        blackjack_utils.faire_action("Dealer")
+        attendre_carte_croupier(nb_cartes, score_avant)
+    blackjack.update_doc({"/doc/action": "None"})
+    terminer_partie()
 
 
 def texte_resultat(main_joueur, score_joueur, score_croupier):
@@ -109,6 +89,8 @@ def terminer_partie():
         blackjack_utils.broadcast_lcd("Videz la table")
         print("Videz la table pour commencer la prochaine main.")
     finally:
+        # Mains déverrouillées : les cartes retirées disparaissent, la table vide est vue
+        cartes.deverrouiller()
         tour["etape"] = "fin"
 
 
@@ -155,6 +137,9 @@ def nouvelle_main(_=None):
             print(f"Nouvelle main refusée : la partie n'est pas finie (étape {tour['etape']}).")
             return
         tour["etape"] = "distribution"
+    # Mains verrouillées jusqu'à la fin de la partie : une carte cachée par la main
+    # du joueur (gestes) reste comptée
+    cartes.verrouiller()
     # /doc/action est remis à "None" : sinon, s'il vaut déjà "Stand"
     donnees = blackjack_utils.get_latest_data()
     if donnees:
@@ -185,6 +170,8 @@ def start():
     # récupérés à chaque tour de la boucle. CameraPartagee lit le flux sans arrêt,
     # pour que chaque analyse (2 par seconde) ait l'image la plus récente.
     cartes = SuiviCartes(camera=CameraPartagee(CameraFlux()))
+    # La première main est déjà sur la table : verrouillée jusqu'à la fin de la partie
+    cartes.verrouiller()
     cartes.demarrer()
 
     while True:

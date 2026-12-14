@@ -124,3 +124,45 @@ def test_pas_de_changement_si_memes_cartes():
     suivi = SuiviCartes(detecteur, camera=None, stabilisateur=Stabilisateur(nb_images=1, minimum=1))
     assert suivi.analyser(FausseImage()) is True
     assert suivi.analyser(FausseImage()) is False
+
+
+def test_main_verrouillee_garde_une_carte_cachee():
+    detecteur = FauxDetecteur([_d("KS", 100), _d("AD", 300)])
+    suivi = SuiviCartes(detecteur, camera=None, stabilisateur=Stabilisateur(nb_images=1, minimum=1))
+    suivi.analyser(FausseImage())
+    suivi.verrouiller()
+    detecteur.detections = []                          # la main du joueur cache les cartes
+    assert suivi.analyser(FausseImage()) is False
+    assert suivi.mains == (["KS"], ["AD"])
+    assert suivi.scores == (10, 11)
+
+
+def test_main_verrouillee_accepte_une_nouvelle_carte():
+    detecteur = FauxDetecteur([_d("KS", 100)])
+    suivi = SuiviCartes(detecteur, camera=None, stabilisateur=Stabilisateur(nb_images=1, minimum=1))
+    suivi.analyser(FausseImage())
+    suivi.verrouiller()
+    detecteur.detections = [_d("7H", 150)]             # KS cachée, 7H ajoutée
+    assert suivi.analyser(FausseImage()) is True
+    assert suivi.mains == (["7H", "KS"], [])
+
+
+def test_main_verrouillee_carte_ne_change_pas_de_cote():
+    detecteur = FauxDetecteur([_d("KS", 100)])
+    suivi = SuiviCartes(detecteur, camera=None, stabilisateur=Stabilisateur(nb_images=1, minimum=1))
+    suivi.analyser(FausseImage())
+    suivi.verrouiller()
+    detecteur.detections = [_d("KS", 300)]             # vue de l'autre côté de la ligne
+    assert suivi.analyser(FausseImage()) is False
+    assert suivi.mains == (["KS"], [])
+
+
+def test_main_deverrouillee_table_vide():
+    detecteur = FauxDetecteur([_d("KS", 100)])
+    suivi = SuiviCartes(detecteur, camera=None, stabilisateur=Stabilisateur(nb_images=1, minimum=1))
+    suivi.analyser(FausseImage())
+    suivi.verrouiller()
+    suivi.deverrouiller()
+    detecteur.detections = []
+    assert suivi.analyser(FausseImage()) is True
+    assert suivi.mains == ([], [])
