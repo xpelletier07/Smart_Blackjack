@@ -23,7 +23,7 @@ cartes = None
 # ----------------------------- Tour du croupier -----------------------------
 SCORE_ARRET_CROUPIER = 17  # le croupier tire tant que son score est en dessous
 ATTENTE_MIN_CARTE = 5      # s : le moteur met 4 s à distribuer une carte
-ATTENTE_MAX_CARTE = 15     # s : sans nouvelle carte vue après ce délai, le tour s'arrête
+ATTENTE_MAX_CARTE = 25     # s : sans nouvelle carte vue après ce délai, le tour s'arrête
 DUREE_RESULTAT = 5         # s : le résultat reste affiché sur le LCD
 DUREE_DISTRIBUTION = 18    # s : l'Arduino distribue les 4 cartes d'une nouvelle main
 
@@ -37,13 +37,14 @@ tour = {"etape": "joueur"}
 verrou_tour = threading.Lock()
 
 
-def attendre_carte_croupier(nb_cartes_avant):
+def attendre_carte_croupier(nb_cartes_avant, score_avant):
     """Attend que la caméra voie une carte de plus chez le croupier.
     Retourne False si aucune n'est vue après ATTENTE_MAX_CARTE secondes."""
     time.sleep(ATTENTE_MIN_CARTE)
     limite = time.time() + ATTENTE_MAX_CARTE - ATTENTE_MIN_CARTE
     while time.time() < limite:
-        if len(cartes.mains[1]) > nb_cartes_avant:
+        # Le score monte aussi quand la nouvelle carte cache le coin d'une ancienne
+        if len(cartes.mains[1]) > nb_cartes_avant or cartes.scores[1] > score_avant:
             return True
         time.sleep(0.5)
     return False
@@ -55,15 +56,16 @@ def jouer_tour_croupier():
     try:
         while cartes.scores[1] < SCORE_ARRET_CROUPIER:
             print(f"Croupier à {cartes.scores[1]} : il tire une carte")
-            # Nombre de cartes avant le tirage, pour savoir quand la nouvelle est vue
+            # Cartes et score avant le tirage, pour savoir quand la nouvelle est vue
             nb_cartes = len(cartes.mains[1])
+            score_avant = cartes.scores[1]
             blackjack_utils.faire_action("Dealer")
-            if not attendre_carte_croupier(nb_cartes):
+            if not attendre_carte_croupier(nb_cartes, score_avant):
                 print("Nouvelle carte du croupier non reconnue : fin du tour du croupier.")
                 break
-        else:
-            # Le croupier a 17 ou plus : la partie est finie normalement
-            partie_complete = True
+        # Le croupier a 17 ou plus : la partie est finie normalement (on revérifie,
+        # car la carte a pu être reconnue juste après la fin de l'attente)
+        partie_complete = cartes.scores[1] >= SCORE_ARRET_CROUPIER
     finally:
         blackjack.update_doc({"/doc/action": "None"})
         if partie_complete:
@@ -117,6 +119,11 @@ def commencer_tour_croupier(value):
     if cartes is None:
         print("Stand ignoré : la reconnaissance des cartes n'est pas encore lancée.")
         return
+    lancer_tour_croupier()
+
+
+def lancer_tour_croupier():
+    """Les gestes sont arrêtés et le croupier joue (Stand, ou le joueur a 21)."""
     with verrou_tour:
         if tour["etape"] != "joueur":
             return
@@ -189,6 +196,11 @@ def start():
             # Le joueur dépasse 21 pendant son tour : la partie est finie
             if tour["etape"] == "joueur" and score_joueur > 21:
                 joueur_depasse(score_joueur)
+
+            # Le joueur a 21 : il ne peut pas faire mieux, le croupier joue tout de suite
+            if tour["etape"] == "joueur" and score_joueur == 21:
+                print("Le joueur a 21 : tour du croupier.")
+                lancer_tour_croupier()
 
             # Après la fin de la partie, la table vidée = début de la main suivante
             if tour["etape"] == "fin" and cartes.mains == ([], []):
