@@ -32,29 +32,41 @@ DUREE_DISTRIBUTION = 18    # s : l'Arduino distribue les 4 cartes d'une nouvelle
 #   "resultat"     : le résultat est affiché sur le LCD pendant DUREE_RESULTAT
 #   "fin"          : on attend que la table soit vidée
 #   "distribution" : l'Arduino distribue les cartes de la nouvelle main
-tour = {"etape": "joueur"}
+# "manche" augmente à chaque nouvelle main : après un reset, les threads de
+# l'ancienne manche (croupier, résultat, distribution) voient qu'elle a changé et s'arrêtent
+tour = {"etape": "joueur", "manche": 0}
 verrou_tour = threading.Lock()
 
 
-def attendre_carte_croupier(nb_cartes_avant, score_avant):
+def manche_annulee(manche):
+    """True si un reset a commencé une autre manche depuis `manche`."""
+    return tour["manche"] != manche
+
+
+def attendre_carte_croupier(nb_cartes_avant, score_avant, manche):
     """Attend, sans limite de temps, que la caméra voie une carte de plus chez le croupier."""
     time.sleep(ATTENTE_MIN_CARTE)
     # Le score monte aussi quand la nouvelle carte cache le coin d'une ancienne
-    while len(cartes.mains[1]) <= nb_cartes_avant and cartes.scores[1] <= score_avant:
+    while (len(cartes.mains[1]) <= nb_cartes_avant and cartes.scores[1] <= score_avant
+           and not manche_annulee(manche)):
         time.sleep(0.5)
 
 
-def jouer_tour_croupier():
+def jouer_tour_croupier(manche):
     """Le croupier tire une carte à la fois jusqu'à avoir 17 ou plus."""
     while cartes.scores[1] < SCORE_ARRET_CROUPIER:
+        if manche_annulee(manche):
+            return
         print(f"Croupier à {cartes.scores[1]} : il tire une carte")
         # Cartes et score avant le tirage, pour savoir quand la nouvelle est vue
         nb_cartes = len(cartes.mains[1])
         score_avant = cartes.scores[1]
         blackjack_utils.faire_action("Dealer")
-        attendre_carte_croupier(nb_cartes, score_avant)
+        attendre_carte_croupier(nb_cartes, score_avant, manche)
+    if manche_annulee(manche):
+        return
     blackjack.update_doc({"/doc/action": "None"})
-    terminer_partie()
+    terminer_partie(manche)
 
 
 def texte_resultat(main_joueur, score_joueur, score_croupier):
@@ -84,7 +96,7 @@ MELODIE_RESULTAT = {
 }
 
 
-def terminer_partie():
+def terminer_partie(manche):
     """Affiche le résultat sur le LCD pendant DUREE_RESULTAT secondes et l'enregistre,
     puis demande de vider la table (la nouvelle main commence quand elle est vide)."""
     tour["etape"] = "resultat"
@@ -98,12 +110,16 @@ def terminer_partie():
         blackjack_utils.jouer_melodie(MELODIE_RESULTAT[texte])
         enregistrer_resultat(score_joueur, score_croupier)
         time.sleep(DUREE_RESULTAT)
+        if manche_annulee(manche):
+            return
         blackjack_utils.broadcast_lcd("Videz la table")
         print("Videz la table pour commencer la prochaine main.")
     finally:
         # Mains déverrouillées : les cartes retirées disparaissent, la table vide est vue
-        cartes.deverrouiller()
-        tour["etape"] = "fin"
+        # (sauf après un reset : la nouvelle manche est déjà commencée)
+        if not manche_annulee(manche):
+            cartes.deverrouiller()
+            tour["etape"] = "fin"
 
 
 def commencer_tour_croupier(value):
@@ -122,12 +138,13 @@ def lancer_tour_croupier():
         if tour["etape"] != "joueur":
             return
         tour["etape"] = "croupier"
+        manche = tour["manche"]
     # La main du joueur ne bouge plus : les nouvelles cartes sont celles du croupier
     cartes.figer_joueur()
     detection_active.clear()
     print("Tour du croupier : détection des doigts arrêtée.")
     blackjack.update_doc({"/doc/action": "Dealer"})
-    threading.Thread(target=jouer_tour_croupier, daemon=True).start()
+    threading.Thread(target=jouer_tour_croupier, args=(manche,), daemon=True).start()
 
 
 def joueur_depasse(score_joueur):
@@ -136,11 +153,12 @@ def joueur_depasse(score_joueur):
         if tour["etape"] != "joueur":
             return
         tour["etape"] = "resultat"
+        manche = tour["manche"]
     detection_active.clear()
     print(f"Le joueur dépasse 21 ({score_joueur}) : détection des doigts arrêtée.")
     blackjack.update_doc({"/doc/action": "None"})
     # Dans un thread : terminer_partie() attend 5 s et bloquerait la boucle start()
-    threading.Thread(target=terminer_partie, daemon=True).start()
+    threading.Thread(target=terminer_partie, args=(manche,), daemon=True).start()
 
 
 def nouvelle_main(_=None):
@@ -151,9 +169,33 @@ def nouvelle_main(_=None):
             print(f"Nouvelle main refusée : la partie n'est pas finie (étape {tour['etape']}).")
             return
         tour["etape"] = "distribution"
+        tour["manche"] += 1
+        manche = tour["manche"]
     # Mains verrouillées jusqu'à la fin de la partie : une carte cachée par la main
     # du joueur (gestes) reste comptée
     cartes.verrouiller()
+    distribuer(manche)
+
+
+def reset_main(_=None):
+    """Bouton du dashboard : peu importe où en est la partie, elle est abandonnée
+    (rien n'est enregistré) et une nouvelle manche est distribuée tout de suite."""
+    if cartes is None:
+        print("Reset ignoré : la reconnaissance des cartes n'est pas encore lancée.")
+        return
+    with verrou_tour:
+        print(f"Reset de la main (étape {tour['etape']}) : nouvelle manche.")
+        tour["etape"] = "distribution"
+        tour["manche"] += 1
+        manche = tour["manche"]
+    # Les gestes sont arrêtés pendant la distribution, et les cartes oubliées
+    detection_active.clear()
+    cartes.reinitialiser()
+    distribuer(manche)
+
+
+def distribuer(manche):
+    """L'Arduino distribue les 4 cartes de la nouvelle manche."""
     # /doc/action est remis à "None" : sinon, s'il vaut déjà "Stand"
     donnees = blackjack_utils.get_latest_data()
     if donnees:
@@ -161,12 +203,15 @@ def nouvelle_main(_=None):
     blackjack.update_doc({"/doc/action": "None"})
     print("Nouvelle main : distribution des cartes.")
     blackjack_utils.nouvelle_distribution()
-    threading.Thread(target=attendre_distribution, daemon=True).start()
+    threading.Thread(target=attendre_distribution, args=(manche,), daemon=True).start()
 
 
-def attendre_distribution():
+def attendre_distribution(manche):
     """Les gestes sont réactivés une fois les 4 cartes distribuées."""
     time.sleep(DUREE_DISTRIBUTION)
+    # Un reset pendant la distribution : c'est le thread de la nouvelle manche qui continue
+    if manche_annulee(manche):
+        return
     tour["etape"] = "joueur"
     detection_active.set()
     print("Cartes distribuées : détection des doigts réactivée.")
@@ -263,6 +308,9 @@ blackjack.on_start(callback=start)
 
 # Bouton du dashboard pour lancer la nouvelle main si la table vide n'est pas détectée
 blackjack.on_action_recv(action_id="nouvelle_main", callback=nouvelle_main)
+
+# Bouton du dashboard pour abandonner la partie en cours et distribuer une nouvelle manche
+blackjack.on_action_recv(action_id="reset_main", callback=reset_main)
 
 # Appel des fonctions de blackjack_utils pour contrôler les LEDs, le buzzer, l'écran LCD et effectuer des actions spécifiques
 blackjack.on_action_recv(action_id="set_green_led", callback=blackjack_utils.set_green_led)

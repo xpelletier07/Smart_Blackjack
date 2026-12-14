@@ -177,6 +177,15 @@ class SuiviCartes:
         """Tour du croupier : la main du joueur ne change plus du tout."""
         self.joueur_fige = True
 
+    def reinitialiser(self):
+        """Reset de la main : les cartes et les votes sont oubliés, et les mains sont
+        verrouillées pour la nouvelle manche."""
+        self.stabilisateur.historique.clear()
+        self.mains = ([], [])
+        self.scores = (0, 0)
+        self.joueur_fige = False
+        self.verrouille = True
+
     def deverrouiller(self):
         """Fin de la main : les mains suivent de nouveau la caméra (table vide)."""
         self.verrouille = False

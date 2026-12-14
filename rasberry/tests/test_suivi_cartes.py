@@ -263,3 +263,20 @@ def test_main_verrouillee_carte_fantome_jamais_ajoutee():
         detecteur.detections = detections
         suivi.analyser(FausseImage())
     assert suivi.mains == (["KS"], [])
+
+
+def test_reinitialiser_oublie_les_cartes_et_reverrouille():
+    detecteur = FauxDetecteur([_d("KS", 100), _d("AD", 300)])
+    suivi = SuiviCartes(detecteur, camera=None, stabilisateur=Stabilisateur(nb_images=3, minimum=2))
+    for _ in range(3):
+        suivi.analyser(FausseImage())
+    suivi.verrouiller()
+    suivi.figer_joueur()
+    suivi.reinitialiser()
+    assert suivi.mains == ([], [])
+    assert suivi.scores == (0, 0)
+    assert suivi.verrouille and not suivi.joueur_fige
+    detecteur.detections = [_d("5C", 150)]
+    for _ in range(3):
+        suivi.analyser(FausseImage())
+    assert suivi.mains == (["5C"], [])                  # les anciens votes sont oubliés
