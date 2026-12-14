@@ -83,6 +83,8 @@ def lancer_detection(envoyer):
 
         image = cv2.flip(image, 1)
 
+        flux_web.publier(image, action_validee)
+
         image_rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
         resultats = hands.process(image_rgb)
 
@@ -135,7 +137,7 @@ def lancer_detection(envoyer):
 
         # MediaPipe est terminé et ses annotations sont ajoutées à l'image.
         # Publier ici permet à la reconnaissance des cartes de traiter cette frame ensuite.
-        flux_web.publier(image, action_validee)
+        # flux_web.publier(image, action_validee)
 
         if FENETRE:
             cv2.imshow("Smart Blackjack - Camera", image)
