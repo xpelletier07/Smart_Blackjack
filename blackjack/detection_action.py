@@ -82,6 +82,12 @@ def lancer_detection(envoyer):
             break
 
         image = cv2.flip(image, 1)
+
+        # Publier d'abord une image brute : la reconnaissance des cartes peut ainsi
+        # démarrer sur cette frame pendant que MediaPipe traite les gestes ci-dessous.
+        # On republiera ensuite la frame annotée pour l'affichage dans le navigateur.
+        flux_web.publier(image, action_validee)
+
         image_rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
         resultats = hands.process(image_rgb)
 
