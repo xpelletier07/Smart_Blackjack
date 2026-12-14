@@ -203,9 +203,8 @@ def start():
 
             # Le joueur a 21 : il ne peut pas faire mieux, le croupier joue tout de suite
             if tour["etape"] == "joueur" and score_joueur == 21:
-                print("Le joueur a 21 : tour du croupier.")
-                lancer_tour_croupier()
-
+                print("Le joueur a blackjack!")
+                terminer_partie()
             # Après la fin de la partie, la table vidée = début de la main suivante
             if tour["etape"] == "fin" and cartes.mains == ([], []):
                 nouvelle_main()
