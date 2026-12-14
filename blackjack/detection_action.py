@@ -100,6 +100,8 @@ def lancer_detection(envoyer):
         if not succes:
             break
 
+        flux_web.publier(image, action_validee)
+
         image = cv2.flip(image, 1)
         action_detectee = None
         hauteur, largeur = image.shape[:2]
@@ -162,7 +164,7 @@ def lancer_detection(envoyer):
         cv2.putText(image, f"DERNIERE ACTION : {action_validee}", (20, 430),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.9, (0, 255, 0), 3)
 
-        flux_web.publier(image, action_validee)
+        # flux_web.publier(image, action_validee)
 
         if FENETRE:
             cv2.imshow("Smart Blackjack - Camera", image)

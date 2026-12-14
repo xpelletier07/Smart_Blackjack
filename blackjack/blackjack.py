@@ -23,7 +23,7 @@ cartes = None
 # ----------------------------- Tour du croupier -----------------------------
 SCORE_ARRET_CROUPIER = 17  # le croupier tire tant que son score est en dessous
 ATTENTE_MIN_CARTE = 5      # s : le moteur met 4 s à distribuer une carte
-DUREE_RESULTAT = 5         # s : le résultat reste affiché sur le LCD
+DUREE_RESULTAT = 10         # s : le résultat reste affiché sur le LCD
 DUREE_DISTRIBUTION = 18    # s : l'Arduino distribue les 4 cartes d'une nouvelle main
 
 # Étape de la main en cours :
