@@ -16,6 +16,7 @@ derniers scores stables (joueur, croupier) sont toujours disponibles dans
 Pour voir ce que la caméra détecte (boîtes, ligne, scores) : test_cartes.py.
 """
 
+import math
 import threading
 import time
 from collections import Counter, deque
@@ -26,6 +27,9 @@ from detection_cartes import cartes_uniques
 LIGNE_PARTAGE = 0.5   # position de la ligne dans la zone de jeu (0 = haut, 1 = bas)
 NB_IMAGES_STABLES = 5 # nombre d'images récentes prises en compte par le vote
 MINIMUM_VOTES = 3     # une carte est retenue si elle est vue dans au moins ce nombre d'images
+# Écart permis (25 %) avec la distance mesurée entre les deux coins d'une carte, pour
+# reconnaître une carte dont les deux coins sont lus sous des noms différents
+TOLERANCE_COINS = 0.25
 
 # Les gestes (MediaPipe) tournent en même temps : sans ces limites, le modèle des
 # cartes prend les 4 cœurs du Pi en continu et la caméra des gestes n'avance plus.
@@ -58,6 +62,43 @@ def position_ligne(zone, hauteur_image, partage=LIGNE_PARTAGE):
     """Ordonnée (en pixels) de la ligne joueur / croupier dans l'image."""
     haut, bas = (zone[1], zone[3]) if zone is not None else (0, hauteur_image)
     return round(haut + partage * (bas - haut))
+
+
+def centre(boite):
+    return ((boite[0] + boite[2]) / 2, (boite[1] + boite[3]) / 2)
+
+
+def distance_coins(detections):
+    """Distance (en pixels) entre les deux coins d'une carte, mesurée sur les
+    cartes dont les deux coins sont lus sous le même nom. None si aucune."""
+    coins = {}
+    for d in detections:
+        coins.setdefault(d.nom, []).append(centre(d.boite))
+    distances = sorted(math.dist(*c) for c in coins.values() if len(c) == 2)
+    return distances[len(distances) // 2] if distances else None
+
+
+def fusionner_coins(detections, distance, tolerance=TOLERANCE_COINS):
+    """Une carte dont les deux coins sont lus différemment (ex. "8D" et "6D") serait
+    comptée deux fois. Deux noms vus chacun par un seul coin, séparés par la distance
+    entre les deux coins d'une carte, sont donc la même carte : on garde la lecture
+    la plus sûre. Les coins de cartes en escalier sont proches : ils restent séparés."""
+    if distance is None:
+        return detections
+    nb_coins = Counter(d.nom for d in detections)
+    seuls = sorted((d for d in detections if nb_coins[d.nom] == 1),
+                   key=lambda d: d.confiance, reverse=True)
+    retirees = []
+    for i, a in enumerate(seuls):
+        if any(a is r for r in retirees):
+            continue
+        for b in seuls[i + 1:]:
+            if any(b is r for r in retirees):
+                continue
+            if abs(math.dist(centre(a.boite), centre(b.boite)) - distance) <= tolerance * distance:
+                retirees.append(b)  # b est moins sûre que a
+                break
+    return [d for d in detections if not any(d is r for r in retirees)]
 
 
 def separer_mains(detections, ligne_y):
@@ -114,6 +155,8 @@ class SuiviCartes:
         # Fonction qui retourne True quand l'image ne doit pas être analysée (ex. une
         # main au-dessus des cartes : les coins à moitié cachés sont mal lus)
         self.pause = pause
+        # Distance entre les deux coins d'une carte, apprise sur les cartes bien lues
+        self.distance_coins = None
 
     def verrouiller(self):
         """Pendant une main : les cartes peuvent s'ajouter, mais pas disparaître."""
@@ -133,6 +176,9 @@ class SuiviCartes:
         if self.pause is not None and self.pause():
             return False
         detections = self.detecteur.detecter(frame)
+        # La caméra ne bouge pas : la dernière distance mesurée reste bonne
+        self.distance_coins = distance_coins(detections) or self.distance_coins
+        detections = fusionner_coins(detections, self.distance_coins)
         ligne_y = position_ligne(self.detecteur.zone, frame.shape[0])
         joueur, croupier = self.stabilisateur.ajouter(*separer_mains(detections, ligne_y))
         if self.verrouille:

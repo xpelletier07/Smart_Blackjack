@@ -1,6 +1,6 @@
 from detection_cartes import Detection
-from suivi_cartes import (Stabilisateur, SuiviCartes, position_ligne, separer_mains,
-                          valeur_main)
+from suivi_cartes import (Stabilisateur, SuiviCartes, distance_coins, fusionner_coins,
+                          position_ligne, separer_mains, valeur_main)
 
 
 def test_valeur_cartes_simples():
@@ -199,3 +199,44 @@ def test_image_ignoree_quand_une_main_est_au_dessus_des_cartes():
     main_visible[0] = False
     assert suivi.analyser(FausseImage()) is True
     assert suivi.mains == (["KS"], [])
+
+
+
+def _coin(nom, x, y, confiance=0.8):
+    return Detection(nom, confiance, (x - 10, y - 10, x + 10, y + 10))
+
+
+def test_distance_coins_mesuree_sur_une_carte_aux_deux_coins_lus_pareil():
+    assert distance_coins([_coin("8D", 0, 0), _coin("8D", 60, 80)]) == 100
+    assert distance_coins([_coin("8D", 0, 0), _coin("KS", 60, 80)]) is None
+
+
+def test_carte_aux_deux_coins_lus_differemment_comptee_une_fois():
+    # Une seule carte : coin du haut lu "8D", coin du bas lu "6D" (moins sûr)
+    detections = [_coin("8D", 0, 0, 0.9), _coin("6D", 60, 80, 0.6)]
+    assert [d.nom for d in fusionner_coins(detections, 100)] == ["8D"]
+
+
+def test_cartes_en_escalier_pas_fusionnees():
+    # Deux cartes qui se chevauchent : seul un coin de chacune est vu, et ils sont proches
+    detections = [_coin("8D", 0, 0), _coin("KS", 20, 25)]
+    assert len(fusionner_coins(detections, 100)) == 2
+
+
+def test_carte_aux_deux_coins_vus_jamais_fusionnee():
+    detections = [_coin("8D", 0, 0), _coin("8D", 60, 80), _coin("KS", 120, 160)]
+    assert len(fusionner_coins(detections, 100)) == 3
+
+
+def test_sans_distance_mesuree_rien_n_est_fusionne():
+    detections = [_coin("8D", 0, 0), _coin("6D", 60, 80)]
+    assert len(fusionner_coins(detections, None)) == 2
+
+
+def test_suivi_apprend_la_distance_puis_fusionne():
+    detecteur = FauxDetecteur([_coin("8D", 200, 20), _coin("8D", 260, 100)])
+    suivi = SuiviCartes(detecteur, camera=None, stabilisateur=Stabilisateur(nb_images=1, minimum=1))
+    suivi.analyser(FausseImage())
+    detecteur.detections = [_coin("8D", 200, 20, 0.9), _coin("6D", 260, 100, 0.5)]
+    suivi.analyser(FausseImage())
+    assert suivi.mains == (["8D"], [])
