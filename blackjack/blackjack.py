@@ -112,7 +112,7 @@ def terminer_partie():
 
 def commencer_tour_croupier(value):
     """Le joueur a fait Stand : les gestes sont arrêtés et le croupier joue."""
-    if value != "Stand":
+    if value["/doc/action"] != "Stand":
         return
     if cartes is None:
         print("Stand ignoré : la reconnaissance des cartes n'est pas encore lancée.")
