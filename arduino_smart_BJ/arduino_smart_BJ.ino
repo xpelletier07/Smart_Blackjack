@@ -37,7 +37,38 @@ const int motorPin3 = A2;
 const int motorPin4 = A3;
 
 Stepper motor(stepsPerRevolution, motorPin1, motorPin3, motorPin2, motorPin4);
-const int motorSpeed = 15; // RPM9
+const int motorSpeed = 12; // tr/min — au-delà de ~15 tr/min, le 28BYJ-48 perd des pas
+
+// Roue d'entraînement (option_stepper_v2/distributeur_stepper_v2.scad)
+const float DIAMETRE_ROUE_MM = 50.0;                          // pneu_d : Ø avec la bande de colle/silicone
+const float CIRCONFERENCE_ROUE_MM = PI * DIAMETRE_ROUE_MM;    // ≈ 157,1 mm parcourus par tour
+
+// La roue touche la carte du dessus à ~55 mm de son bord arrière.
+// IMPORTANT : la poussée doit rester PLUS COURTE que cette distance. Sinon, le bord
+// arrière de la carte passe sous la roue et la roue se met à pousser la carte
+// suivante (c'est ce qui faisait sortir plusieurs cartes à la fois).
+const float DISTANCE_CONTACT_MM = 55.0;
+const float DISTANCE_PAR_CARTE_MM = 48.0;  // ≈ 626 pas ; garder < DISTANCE_CONTACT_MM - 3
+
+// Après la poussée, la roue recule un peu : la carte du dessous, entraînée par
+// frottement avec celle du dessus, est ramenée dans le paquet.
+const float RECUL_MM = 4.0;                // ≈ 52 pas
+const int PAUSE_RECUL_MS = 150;
+
+// Sens de rotation : la carte doit partir vers l'avant de la boîte (sortie).
+// Le bas de la roue doit avancer vers la sortie, donc l'axe du moteur tourne
+// dans le sens antihoraire vu du bout de l'axe (côté roue).
+// Si la carte part vers l'arrière, mets +1 ici.
+const int SENS_DISTRIBUTION = -1;
+
+// Convertit une distance (mm) au bord de la roue en nombre de pas moteur
+long mmVersPas(float distanceMm)
+{
+  return (long)(distanceMm / CIRCONFERENCE_ROUE_MM * stepsPerRevolution + 0.5);
+}
+
+const long PAS_PAR_CARTE = mmVersPas(DISTANCE_PAR_CARTE_MM);
+const long PAS_RECUL = mmVersPas(RECUL_MM);
 
 // Timings
 int dureeLongPress = 500;
@@ -193,10 +224,27 @@ Melody melodyEasterEgg(
     melodyEasterEggDurations,
     sizeof(melodyEasterEggNotes) / sizeof(melodyEasterEggNotes[0]));
 
-// Fonction pour distribuer une carte ou plusieurs cartes en fonction du nombre de tours spécifié
-void distribute_card(int Xturn)
+// Coupe le courant dans les bobines entre deux distributions
+// (le moteur ne chauffe pas et la roue ne force pas sur le paquet)
+void relacherMoteur()
 {
-  motor.step(2048 * Xturn);
+  digitalWrite(motorPin1, LOW);
+  digitalWrite(motorPin2, LOW);
+  digitalWrite(motorPin3, LOW);
+  digitalWrite(motorPin4, LOW);
+}
+
+// Fonction pour distribuer une ou plusieurs cartes.
+// La rotation est calculée à partir du diamètre de la roue (voir mmVersPas).
+void distribute_card(int nombreCartes)
+{
+  for (int i = 0; i < nombreCartes; i++)
+  {
+    motor.step(SENS_DISTRIBUTION * (int)PAS_PAR_CARTE);   // pousse la carte du dessus
+    delay(PAUSE_RECUL_MS);
+    motor.step(-SENS_DISTRIBUTION * (int)PAS_RECUL);      // recule : ramène la carte suivante
+    relacherMoteur();
+  }
 }
 
 // Fonction pour afficher les informations sur le port série
