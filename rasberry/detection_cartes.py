@@ -22,7 +22,7 @@ import numpy as np
 # ----------------------------- Réglages ------------------------------------
 CHEMIN_MODELE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                              "modele", "cartes_ncnn_model")
-SEUIL_CONFIANCE = 0.3     # en dessous, la détection est ignorée
+SEUIL_CONFIANCE = 0.5     # en dessous, la détection est ignorée (plus bas = plus de cartes mal lues)
 SEUIL_CHEVAUCHEMENT = 0.5 # deux boîtes plus chevauchantes = le même coin, lu deux fois
 TAILLE_IMAGE = 640        # doit correspondre à l'imgsz de l'export
 NB_THREADS = 4            # le Pi 4 a 4 cœurs

@@ -80,6 +80,7 @@ void starting_distribution()
 {
   display.clear();
 
+  lcd.clear();
   lcd.print("Smart Blackjack");
   lcd.setCursor(0, 1);
   lcd.print("Distributing...");
@@ -142,6 +143,27 @@ const int melodyEasterEggNotes[] = {
 const int melodyEasterEggDurations[] = {
     8, 8, 8, 4, 8, 8, 2};
 
+// Fin de partie, joueur gagne : fanfare de victoire qui monte jusqu'au do aigu
+const int melodyGagneNotes[] = {
+    392, 523, 659, 784, 1047, 1319, 1568, 1319, 1568, 2093};
+
+const int melodyGagneDurations[] = {
+    12, 12, 12, 12, 12, 12, 4, 8, 8, 2};
+
+// Fin de partie, joueur perd : descente « game over » qui ralentit
+const int melodyPerduNotes[] = {
+    784, 740, 698, 659, 523, 392, 330, 262};
+
+const int melodyPerduDurations[] = {
+    8, 8, 8, 4, 8, 8, 4, 1};
+
+// Push : « bof », deux allers-retours qui reviennent à la même note (égalité)
+const int melodyPushNotes[] = {
+    587, 523, 587, 523, 587};
+
+const int melodyPushDurations[] = {
+    8, 8, 8, 8, 2};
+
 class Melody
 {
 private:
@@ -192,6 +214,21 @@ Melody melodyEasterEgg(
     melodyEasterEggNotes,
     melodyEasterEggDurations,
     sizeof(melodyEasterEggNotes) / sizeof(melodyEasterEggNotes[0]));
+
+Melody melodyGagne(
+    melodyGagneNotes,
+    melodyGagneDurations,
+    sizeof(melodyGagneNotes) / sizeof(melodyGagneNotes[0]));
+
+Melody melodyPerdu(
+    melodyPerduNotes,
+    melodyPerduDurations,
+    sizeof(melodyPerduNotes) / sizeof(melodyPerduNotes[0]));
+
+Melody melodyPush(
+    melodyPushNotes,
+    melodyPushDurations,
+    sizeof(melodyPushNotes) / sizeof(melodyPushNotes[0]));
 
 // Fonction pour distribuer une carte ou plusieurs cartes en fonction du nombre de tours spécifié
 void distribute_card(int Xturn)
@@ -289,6 +326,17 @@ void faireAction(String action)
 
     hitsConsecutifs = 0;
   }
+  else if (action == "Dealer")
+  {
+    // Tour du croupier : une carte à la fois, envoyée par blackjack.py
+    lcd.setCursor(0, 1);
+    lcd.print("Croupier tire");
+
+    affichage("Dealer", true, 1, false, false, false, false);
+    distribute_card(1);
+    actionStartTime = millis();
+    actionEnCours = true;
+  }
   else if (action == "EasterEgg")
   {
     digitalWrite(redLed, HIGH);
@@ -299,6 +347,9 @@ void faireAction(String action)
     melodyEasterEgg.play();
     affichage("EasterEgg", false, 0, true, false, true, true);
 
+    actionStartTime = millis();
+    actionEnCours = true;
+    
     hitsConsecutifs = 0;
   }
 }
@@ -403,13 +454,47 @@ void loop()
     }
     else if (command == "LCD")
     {
+      // "ligne 1|ligne 2" : le texte après | va sur la deuxième ligne
       lcd.clear();
       lcd.setCursor(0, 0);
-      lcd.print(valeur);
+      int sepLigne = valeur.indexOf('|');
+      if (sepLigne != -1)
+      {
+        lcd.print(valeur.substring(0, sepLigne));
+        lcd.setCursor(0, 1);
+        lcd.print(valeur.substring(sepLigne + 1));
+      }
+      else
+      {
+        lcd.print(valeur);
+      }
+      // Le message reste affiché : on annule l'effacement prévu après une action
+      actionEnCours = false;
+    }
+    else if (command == "NOUVELLE_MAIN")
+    {
+      // Nouvelle main : 4 cartes distribuées, comme au démarrage
+      starting_distribution();
     }
     else if (command == "ACTION")
     {
       faireAction(valeur);
+    }
+    else if (command == "MELODIE")
+    {
+      // Fin de partie : valeur = "Gagne", "Perdu" ou "Push"
+      if (valeur == "Gagne")
+      {
+        melodyGagne.play();
+      }
+      else if (valeur == "Perdu")
+      {
+        melodyPerdu.play();
+      }
+      else if (valeur == "Push")
+      {
+        melodyPush.play();
+      }
     } else if (command == "SCORE") {
       // valeur = "croupier:joueur", affiché " 5:17" (croupier à gauche des deux-points)
       int sepScore = valeur.indexOf(':');
