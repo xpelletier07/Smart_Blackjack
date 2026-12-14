@@ -83,11 +83,6 @@ def lancer_detection(envoyer):
 
         image = cv2.flip(image, 1)
 
-        # Publier d'abord une image brute : la reconnaissance des cartes peut ainsi
-        # démarrer sur cette frame pendant que MediaPipe traite les gestes ci-dessous.
-        # On republiera ensuite la frame annotée pour l'affichage dans le navigateur.
-        flux_web.publier(image, action_validee)
-
         image_rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
         resultats = hands.process(image_rgb)
 
@@ -138,6 +133,8 @@ def lancer_detection(envoyer):
         cv2.putText(image, f"DERNIERE ACTION : {action_validee}", (20, 430),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.9, (0, 255, 0), 3)
 
+        # MediaPipe est terminé et ses annotations sont ajoutées à l'image.
+        # Publier ici permet à la reconnaissance des cartes de traiter cette frame ensuite.
         flux_web.publier(image, action_validee)
 
         if FENETRE:
