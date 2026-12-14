@@ -133,7 +133,7 @@ def commencer_tour_croupier(value):
 
 
 def lancer_tour_croupier():
-    """Les gestes sont arrêtés et le croupier joue (Stand, ou le joueur a 21)."""
+    """Le joueur a fait Stand : les gestes sont arrêtés et le croupier joue."""
     with verrou_tour:
         if tour["etape"] != "joueur":
             return
@@ -147,15 +147,16 @@ def lancer_tour_croupier():
     threading.Thread(target=jouer_tour_croupier, args=(manche,), daemon=True).start()
 
 
-def joueur_depasse(score_joueur):
-    """Le joueur a plus de 21 : il perd, la partie est finie sans tour du croupier."""
+def finir_sans_croupier(raison):
+    """Le joueur a 21 (il gagne) ou plus (il perd) : la partie est finie tout de
+    suite, sans tour du croupier."""
     with verrou_tour:
         if tour["etape"] != "joueur":
             return
         tour["etape"] = "resultat"
         manche = tour["manche"]
     detection_active.clear()
-    print(f"Le joueur dépasse 21 ({score_joueur}) : détection des doigts arrêtée.")
+    print(f"{raison} : détection des doigts arrêtée.")
     blackjack.update_doc({"/doc/action": "None"})
     # Dans un thread : terminer_partie() attend 5 s et bloquerait la boucle start()
     threading.Thread(target=terminer_partie, args=(manche,), daemon=True).start()
@@ -244,12 +245,12 @@ def start():
 
             # Le joueur dépasse 21 pendant son tour : la partie est finie
             if tour["etape"] == "joueur" and score_joueur > 21:
-                joueur_depasse(score_joueur)
+                finir_sans_croupier(f"Le joueur dépasse 21 ({score_joueur})")
 
-            # Le joueur a 21 : il ne peut pas faire mieux, le croupier joue tout de suite
+            # Le joueur a 21 : la partie est finie tout de suite, sans tour du croupier
             if tour["etape"] == "joueur" and score_joueur == 21:
-                print("Le joueur a blackjack!")
-                terminer_partie()
+                finir_sans_croupier("Le joueur a 21")
+
             # Après la fin de la partie, la table vidée = début de la main suivante
             if tour["etape"] == "fin" and cartes.mains == ([], []):
                 nouvelle_main()
