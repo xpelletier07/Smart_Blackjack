@@ -112,6 +112,11 @@ def faire_action(action):
     if (action):
         ser.write(f'ACTION:{action}\n'.encode())
 
+# Mélodie de fin de partie sur le buzzer : "Gagne", "Perdu" ou "Push"
+def jouer_melodie(melodie):
+    print(f"Appel de jouer_melodie({melodie})")
+    ser.write(f'MELODIE:{melodie}\n'.encode())
+
 # Nouvelle main : l'Arduino distribue 4 cartes (environ 18 s)
 def nouvelle_distribution():
     print("Appel de nouvelle_distribution()")

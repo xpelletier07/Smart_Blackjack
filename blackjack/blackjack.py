@@ -73,6 +73,17 @@ def texte_resultat(main_joueur, score_joueur, score_croupier):
     return "Push"
 
 
+# Mélodie jouée par le buzzer de l'Arduino selon le résultat
+MELODIE_RESULTAT = {
+    "Blackjack!": "Gagne",
+    "Joueur gagne": "Gagne",
+    "Dealer Bust": "Gagne",
+    "Joueur Bust": "Perdu",
+    "Dealer gagne": "Perdu",
+    "Push": "Push",
+}
+
+
 def terminer_partie():
     """Affiche le résultat sur le LCD pendant DUREE_RESULTAT secondes et l'enregistre,
     puis demande de vider la table (la nouvelle main commence quand elle est vide)."""
@@ -84,6 +95,7 @@ def terminer_partie():
         print(f"Fin de la partie : {texte} (joueur {score_joueur}, croupier {score_croupier})")
         # Ligne 1 : le résultat, ligne 2 : les scores
         blackjack_utils.broadcast_lcd(f"{texte}|J:{score_joueur}  D:{score_croupier}")
+        blackjack_utils.jouer_melodie(MELODIE_RESULTAT[texte])
         enregistrer_resultat(score_joueur, score_croupier)
         time.sleep(DUREE_RESULTAT)
         blackjack_utils.broadcast_lcd("Videz la table")

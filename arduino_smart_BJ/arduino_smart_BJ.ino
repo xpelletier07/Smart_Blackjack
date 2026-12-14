@@ -143,6 +143,27 @@ const int melodyEasterEggNotes[] = {
 const int melodyEasterEggDurations[] = {
     8, 8, 8, 4, 8, 8, 2};
 
+// Fin de partie, joueur gagne : fanfare de victoire qui monte jusqu'au do aigu
+const int melodyGagneNotes[] = {
+    392, 523, 659, 784, 1047, 1319, 1568, 1319, 1568, 2093};
+
+const int melodyGagneDurations[] = {
+    12, 12, 12, 12, 12, 12, 4, 8, 8, 2};
+
+// Fin de partie, joueur perd : descente « game over » qui ralentit
+const int melodyPerduNotes[] = {
+    784, 740, 698, 659, 523, 392, 330, 262};
+
+const int melodyPerduDurations[] = {
+    8, 8, 8, 4, 8, 8, 4, 1};
+
+// Push : « bof », deux allers-retours qui reviennent à la même note (égalité)
+const int melodyPushNotes[] = {
+    587, 523, 587, 523, 587};
+
+const int melodyPushDurations[] = {
+    8, 8, 8, 8, 2};
+
 class Melody
 {
 private:
@@ -193,6 +214,21 @@ Melody melodyEasterEgg(
     melodyEasterEggNotes,
     melodyEasterEggDurations,
     sizeof(melodyEasterEggNotes) / sizeof(melodyEasterEggNotes[0]));
+
+Melody melodyGagne(
+    melodyGagneNotes,
+    melodyGagneDurations,
+    sizeof(melodyGagneNotes) / sizeof(melodyGagneNotes[0]));
+
+Melody melodyPerdu(
+    melodyPerduNotes,
+    melodyPerduDurations,
+    sizeof(melodyPerduNotes) / sizeof(melodyPerduNotes[0]));
+
+Melody melodyPush(
+    melodyPushNotes,
+    melodyPushDurations,
+    sizeof(melodyPushNotes) / sizeof(melodyPushNotes[0]));
 
 // Fonction pour distribuer une carte ou plusieurs cartes en fonction du nombre de tours spécifié
 void distribute_card(int Xturn)
@@ -443,6 +479,22 @@ void loop()
     else if (command == "ACTION")
     {
       faireAction(valeur);
+    }
+    else if (command == "MELODIE")
+    {
+      // Fin de partie : valeur = "Gagne", "Perdu" ou "Push"
+      if (valeur == "Gagne")
+      {
+        melodyGagne.play();
+      }
+      else if (valeur == "Perdu")
+      {
+        melodyPerdu.play();
+      }
+      else if (valeur == "Push")
+      {
+        melodyPush.play();
+      }
     } else if (command == "SCORE") {
       // valeur = "croupier:joueur", affiché " 5:17" (croupier à gauche des deux-points)
       int sepScore = valeur.indexOf(':');
