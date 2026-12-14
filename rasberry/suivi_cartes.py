@@ -17,6 +17,7 @@ Pour voir ce que la caméra détecte (boîtes, ligne, scores) : test_cartes.py.
 """
 
 import math
+import os
 import threading
 import time
 from collections import Counter, deque
@@ -130,9 +131,17 @@ class Stabilisateur:
         self.historique.append((set(joueur), set(croupier)))
         return self._stable(0), self._stable(1)
 
-    def _stable(self, main):
+    def toujours_vues(self):
+        """Cartes vues dans toutes les `nb_images` dernières images (joueur, croupier).
+        Plus strict que le vote : une carte fantôme n'est presque jamais vue partout."""
+        if len(self.historique) < self.historique.maxlen:
+            return [], []
+        return self._stable(0, len(self.historique)), self._stable(1, len(self.historique))
+
+    def _stable(self, main, minimum=None):
+        minimum = self.minimum if minimum is None else minimum
         votes = Counter(nom for mains in self.historique for nom in mains[main])
-        return sorted(nom for nom, nb in votes.items() if nb >= self.minimum)
+        return sorted(nom for nom, nb in votes.items() if nb >= minimum)
 
 
 class SuiviCartes:
@@ -157,6 +166,8 @@ class SuiviCartes:
         self.pause = pause
         # Distance entre les deux coins d'une carte, apprise sur les cartes bien lues
         self.distance_coins = None
+        # Dossier où enregistrer une image à chaque nouvelle carte (None : aucune image)
+        self.dossier_captures = None
 
     def verrouiller(self):
         """Pendant une main : les cartes peuvent s'ajouter, mais pas disparaître."""
@@ -182,7 +193,10 @@ class SuiviCartes:
         ligne_y = position_ligne(self.detecteur.zone, frame.shape[0])
         joueur, croupier = self.stabilisateur.ajouter(*separer_mains(detections, ligne_y))
         if self.verrouille:
-            # On garde les cartes déjà vues, chacune de son côté, et on ajoute les nouvelles
+            # On garde les cartes déjà vues, chacune de son côté. Une nouvelle carte doit
+            # être vue dans toutes les dernières images : sinon une carte fantôme, une
+            # fois ajoutée, resterait jusqu'à la fin de la main
+            joueur, croupier = self.stabilisateur.toujours_vues()
             deja_vues = set(self.mains[0]) | set(self.mains[1])
             joueur = sorted(set(self.mains[0]) | (set(joueur) - deja_vues))
             croupier = sorted(set(self.mains[1]) | (set(croupier) - deja_vues))
@@ -192,11 +206,34 @@ class SuiviCartes:
         if mains == self.mains:
             return False
         joueur, croupier = mains
+        nouvelles = set(joueur + croupier) - set(self.mains[0] + self.mains[1])
+        if nouvelles:
+            self._noter_nouvelles(frame, detections, nouvelles)
         self.mains = mains
         self.scores = (valeur_main(joueur), valeur_main(croupier))
         print(f"Joueur : {', '.join(joueur) or '-'} = {self.scores[0]}   |   "
               f"Croupier : {', '.join(croupier) or '-'} = {self.scores[1]}")
         return True
+
+    def _noter_nouvelles(self, frame, detections, nouvelles):
+        """Écrit la confiance de chaque nouvelle carte et, si dossier_captures est
+        donné, enregistre l'image avec les boîtes : pour voir d'où vient une carte fantôme."""
+        for nom in sorted(nouvelles):
+            confiances = [f"{d.confiance:.2f}" for d in detections if d.nom == nom]
+            print(f"Nouvelle carte {nom} (confiance : {', '.join(confiances) or '-'})")
+        if self.dossier_captures is None:
+            return
+        import cv2  # import ici : les tests n'en ont pas besoin
+        image = frame.copy()
+        for d in detections:
+            couleur = (0, 0, 255) if d.nom in nouvelles else (0, 255, 0)
+            cv2.rectangle(image, d.boite[:2], d.boite[2:], couleur, 2)
+            cv2.putText(image, f"{d.nom} {d.confiance:.2f}", (d.boite[0], d.boite[1] - 5),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.5, couleur, 1)
+        os.makedirs(self.dossier_captures, exist_ok=True)
+        chemin = os.path.join(self.dossier_captures,
+                              f"{time.strftime('%Y%m%d_%H%M%S')}_{'_'.join(sorted(nouvelles))}.jpg")
+        cv2.imwrite(chemin, image)
 
     def demarrer(self):
         """Lit la caméra en continu dans un thread (qui s'arrête avec le programme)."""

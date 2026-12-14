@@ -185,6 +185,8 @@ def start():
     # pour que chaque analyse (2 par seconde) ait l'image la plus récente.
     # Pas d'analyse des cartes quand une main est au-dessus (coins cachés mal lus)
     cartes = SuiviCartes(camera=CameraPartagee(CameraFlux()), pause=main_visible)
+    # Une image par nouvelle carte (boîte rouge) : pour comprendre une carte fantôme
+    cartes.dossier_captures = os.path.join(dossier_projet, "rasberry", "captures", "nouvelles_cartes")
     # La première main est déjà sur la table : verrouillée jusqu'à la fin de la partie
     cartes.verrouiller()
     cartes.demarrer()

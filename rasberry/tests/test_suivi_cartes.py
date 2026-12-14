@@ -240,3 +240,26 @@ def test_suivi_apprend_la_distance_puis_fusionne():
     detecteur.detections = [_coin("8D", 200, 20, 0.9), _coin("6D", 260, 100, 0.5)]
     suivi.analyser(FausseImage())
     assert suivi.mains == (["8D"], [])
+
+
+def test_stabilisateur_toujours_vue_demande_toutes_les_images():
+    stab = Stabilisateur(nb_images=3, minimum=2)
+    stab.ajouter(["KS", "5C"], [])
+    stab.ajouter(["KS", "5C"], [])
+    assert stab.toujours_vues() == ([], [])            # historique pas encore plein
+    stab.ajouter(["KS"], [])
+    assert stab.toujours_vues() == (["KS"], [])        # 5C ratée une fois
+
+
+def test_main_verrouillee_carte_fantome_jamais_ajoutee():
+    detecteur = FauxDetecteur([_d("KS", 100)])
+    suivi = SuiviCartes(detecteur, camera=None, stabilisateur=Stabilisateur(nb_images=3, minimum=2))
+    suivi.verrouiller()
+    for _ in range(3):
+        suivi.analyser(FausseImage())
+    assert suivi.mains == (["KS"], [])
+    # 5C vue dans 2 images sur 3 : assez pour le vote, pas assez pendant le verrou
+    for detections in ([_d("KS", 100), _d("5C", 150)], [_d("KS", 100), _d("5C", 150)], [_d("KS", 100)]):
+        detecteur.detections = detections
+        suivi.analyser(FausseImage())
+    assert suivi.mains == (["KS"], [])
