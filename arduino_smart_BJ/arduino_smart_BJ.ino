@@ -311,6 +311,9 @@ void faireAction(String action)
     melodyEasterEgg.play();
     affichage("EasterEgg", false, 0, true, false, true, true);
 
+    actionStartTime = millis();
+    actionEnCours = true;
+    
     hitsConsecutifs = 0;
   }
 }
