@@ -166,3 +166,36 @@ def test_main_deverrouillee_table_vide():
     detecteur.detections = []
     assert suivi.analyser(FausseImage()) is True
     assert suivi.mains == ([], [])
+
+
+def test_main_du_joueur_figee_pendant_le_tour_du_croupier():
+    detecteur = FauxDetecteur([_d("KS", 100), _d("AD", 300)])
+    suivi = SuiviCartes(detecteur, camera=None, stabilisateur=Stabilisateur(nb_images=1, minimum=1))
+    suivi.analyser(FausseImage())
+    suivi.verrouiller()
+    suivi.figer_joueur()
+    detecteur.detections = [_d("KS", 100), _d("5C", 150), _d("AD", 300), _d("6H", 350)]
+    suivi.analyser(FausseImage())
+    assert suivi.mains == (["KS"], ["6H", "AD"])        # 5C ignorée côté joueur
+
+
+def test_deverrouiller_libere_aussi_la_main_du_joueur():
+    detecteur = FauxDetecteur([_d("KS", 100)])
+    suivi = SuiviCartes(detecteur, camera=None, stabilisateur=Stabilisateur(nb_images=1, minimum=1))
+    suivi.verrouiller()
+    suivi.figer_joueur()
+    suivi.deverrouiller()
+    suivi.analyser(FausseImage())
+    assert suivi.mains == (["KS"], [])
+
+
+def test_image_ignoree_quand_une_main_est_au_dessus_des_cartes():
+    detecteur = FauxDetecteur([_d("KS", 100)])
+    main_visible = [True]
+    suivi = SuiviCartes(detecteur, camera=None, stabilisateur=Stabilisateur(nb_images=1, minimum=1),
+                        pause=lambda: main_visible[0])
+    assert suivi.analyser(FausseImage()) is False
+    assert suivi.mains == ([], [])
+    main_visible[0] = False
+    assert suivi.analyser(FausseImage()) is True
+    assert suivi.mains == (["KS"], [])

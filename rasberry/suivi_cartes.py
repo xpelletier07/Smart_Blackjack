@@ -97,7 +97,7 @@ class Stabilisateur:
 class SuiviCartes:
     """Détecte les cartes image par image et garde les mains stables."""
 
-    def __init__(self, detecteur=None, camera=None, stabilisateur=None):
+    def __init__(self, detecteur=None, camera=None, stabilisateur=None, pause=None):
         if detecteur is None:
             from detection_cartes import DetecteurCartes
             detecteur = DetecteurCartes(nb_threads=NB_THREADS)
@@ -109,17 +109,29 @@ class SuiviCartes:
         # Mains verrouillées : une carte reconnue reste comptée même si elle est
         # cachée (ex. la main du joueur au-dessus pour les gestes)
         self.verrouille = False
+        # Main du joueur figée (tour du croupier) : plus aucune carte n'y est ajoutée
+        self.joueur_fige = False
+        # Fonction qui retourne True quand l'image ne doit pas être analysée (ex. une
+        # main au-dessus des cartes : les coins à moitié cachés sont mal lus)
+        self.pause = pause
 
     def verrouiller(self):
         """Pendant une main : les cartes peuvent s'ajouter, mais pas disparaître."""
         self.verrouille = True
 
+    def figer_joueur(self):
+        """Tour du croupier : la main du joueur ne change plus du tout."""
+        self.joueur_fige = True
+
     def deverrouiller(self):
         """Fin de la main : les mains suivent de nouveau la caméra (table vide)."""
         self.verrouille = False
+        self.joueur_fige = False
 
     def analyser(self, frame):
         """Analyse une image. Retourne True si les mains stables ont changé."""
+        if self.pause is not None and self.pause():
+            return False
         detections = self.detecteur.detecter(frame)
         ligne_y = position_ligne(self.detecteur.zone, frame.shape[0])
         joueur, croupier = self.stabilisateur.ajouter(*separer_mains(detections, ligne_y))
@@ -128,6 +140,8 @@ class SuiviCartes:
             deja_vues = set(self.mains[0]) | set(self.mains[1])
             joueur = sorted(set(self.mains[0]) | (set(joueur) - deja_vues))
             croupier = sorted(set(self.mains[1]) | (set(croupier) - deja_vues))
+        if self.joueur_fige:
+            joueur = list(self.mains[0])
         mains = (joueur, croupier)
         if mains == self.mains:
             return False

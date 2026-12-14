@@ -29,6 +29,17 @@ TEMPS_CONFIRMATION = 1.5
 detection_active = threading.Event()
 detection_active.set()
 
+# Moment (time.time()) où une main a été vue pour la dernière fois dans l'image
+derniere_main_vue = 0.0
+# s : la reconnaissance des cartes reste en pause ce temps après la dernière main vue
+DELAI_MAIN_VISIBLE = 1.0
+
+
+def main_visible():
+    """True si une main est (ou vient d'être) au-dessus de la table : les cartes
+    sont en partie cachées et ne doivent pas être analysées."""
+    return time.time() - derniere_main_vue < DELAI_MAIN_VISIBLE
+
 # En SSH il n'y a pas d'écran : pas de fenêtre OpenCV, seulement le flux web (5000/5001)
 FENETRE = sys.platform == "win32" or bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
 
@@ -74,6 +85,7 @@ def compter_doigts(points, largeur, hauteur):
 def lancer_detection(envoyer):
     """Lit la webcam, affiche la fenêtre et appelle envoyer(action) à chaque action
     validée. Retourne quand on appuie sur q dans la fenêtre."""
+    global derniere_main_vue
     dernier_geste = None
     debut_geste = 0
     action_deja_envoyee = False
@@ -99,6 +111,7 @@ def lancer_detection(envoyer):
             resultats = None
 
         if resultats and resultats.multi_hand_landmarks:
+            derniere_main_vue = time.time()
             for hand_landmarks in resultats.multi_hand_landmarks:
                 mp_drawing.draw_landmarks(image, hand_landmarks, mp_hands.HAND_CONNECTIONS)
                 doigts_leves = compter_doigts(hand_landmarks.landmark, largeur, hauteur)

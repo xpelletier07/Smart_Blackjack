@@ -5,7 +5,7 @@ import sys
 import threading
 import time
 import blackjack_utils
-from detection_action import lancer_detection, detection_active
+from detection_action import lancer_detection, detection_active, main_visible
 
 # Reconnaissance des cartes (dossier rasberry/)
 dossier_projet = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
@@ -110,6 +110,8 @@ def lancer_tour_croupier():
         if tour["etape"] != "joueur":
             return
         tour["etape"] = "croupier"
+    # La main du joueur ne bouge plus : les nouvelles cartes sont celles du croupier
+    cartes.figer_joueur()
     detection_active.clear()
     print("Tour du croupier : détection des doigts arrêtée.")
     blackjack.update_doc({"/doc/action": "Dealer"})
@@ -169,7 +171,8 @@ def start():
     # port 5000 : les cartes sont reconnues dans ce flux, et leurs scores
     # récupérés à chaque tour de la boucle. CameraPartagee lit le flux sans arrêt,
     # pour que chaque analyse (2 par seconde) ait l'image la plus récente.
-    cartes = SuiviCartes(camera=CameraPartagee(CameraFlux()))
+    # Pas d'analyse des cartes quand une main est au-dessus (coins cachés mal lus)
+    cartes = SuiviCartes(camera=CameraPartagee(CameraFlux()), pause=main_visible)
     # La première main est déjà sur la table : verrouillée jusqu'à la fin de la partie
     cartes.verrouiller()
     cartes.demarrer()
