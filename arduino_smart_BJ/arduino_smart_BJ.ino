@@ -115,15 +115,15 @@ void starting_distribution()
   lcd.print("Smart Blackjack");
   lcd.setCursor(0, 1);
   lcd.print("Distributing...");
-  affichage("Distribution", true, 4, false, false, false, false);
+  affichage("Distribution", true, 3, false, false, false, false);
 
   distribute_card(1);
-  delay(400);
+  delay(600);
   distribute_card(1);
-  delay(400);
+  delay(600);
   distribute_card(1);
-  delay(400);
-  distribute_card(1);
+  delay(600);
+
 
   lcd.clear();
   lcd.print("Action:");
@@ -367,7 +367,7 @@ void faireAction(String action)
     melodySplit.play();
     affichage("Split", true, 2, true, true, true, false);
     distribute_card(1);
-    delay(200);
+    delay(500);
     distribute_card(1);
     actionStartTime = millis();
     actionEnCours = true;
